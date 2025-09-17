@@ -1,0 +1,50 @@
+# Use Alpine Linux like your successful UI workflow
+FROM node:20.18.1-alpine3.20
+
+# Create non-root user (same pattern as UI)
+RUN addgroup -S appgroup && adduser -S mermaidcli -G appgroup
+
+# Set working directory
+WORKDIR /home/mermaidcli
+
+# Install system dependencies for Puppeteer on Alpine
+USER root
+RUN apk update && apk upgrade && \
+    apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    freetype-dev \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
+    bash && \
+    rm -rf /var/cache/apk/*
+
+# Set Puppeteer to use installed Chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+# Copy package.json
+COPY --chown=mermaidcli:appgroup package*.json ./
+
+# Install dependencies
+RUN npm cache clean --force && \
+    npm install --legacy-peer-deps --no-shrinkwrap && \
+    npm cache clean --force
+
+# Copy application code
+COPY --chown=mermaidcli:appgroup . .
+
+# Copy Puppeteer config
+COPY --chown=mermaidcli:appgroup puppeteer-config.json /puppeteer-config.json
+
+# Change ownership
+RUN chown -R mermaidcli:appgroup /home/mermaidcli
+
+# Switch to non-root user
+USER mermaidcli
+
+EXPOSE 5005
+
+CMD ["npm", "start"]

@@ -1,0 +1,13 @@
+name: Build image & Publish to ecr 
+
+on:
+  push:
+    tags:
+      - '*'
+jobs:
+  call-publish-ui:
+    uses: techm-ai-solutions/deploy-trial-repo/.github/workflows/build-and-push-to-ecr.yml@feature
+    with:
+      input-ecr-repo-name: "mgmt-ai/mgmt-ai-sdlc"
+      input-environment: "feature"
+    secrets: inherit

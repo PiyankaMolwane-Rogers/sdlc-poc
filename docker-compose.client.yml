@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  rogers-sdlc:
+    image: rogers_ml_07
+    container_name: rogers-sdlc-client
+    ports:
+      - "5005:5005"
+    environment:
+      # Azure OpenAI Configuration (Client must provide)
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_API_BASE=${AZURE_OPENAI_API_BASE}
+      - AZURE_OPENAI_API_ENGINE=${AZURE_OPENAI_API_ENGINE:-gpt-4-32k}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION:-2023-03-15-preview}
+      
+      # Azure Storage Configuration (Client must provide)
+      - AZURE_STORAGE_ACCOUNT_NAME=${AZURE_STORAGE_ACCOUNT_NAME}
+      - AZURE_STORAGE_ACCOUNT_KEY=${AZURE_STORAGE_ACCOUNT_KEY}
+      - AZURE_BLOB_CONTAINER_NAME=${AZURE_BLOB_CONTAINER_NAME}
+      
+      # Database Configuration (Optional)
+      - DOC_DB_PASSWORD=${DOC_DB_PASSWORD}
+      - DB_HOSTNAME=${DB_HOSTNAME}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-sdlc_db}
+      - DB_USER=${DB_USER:-sdlc_user}
+      
+      # Application Settings
+      - FLASK_ENV=production
+      - FLASK_DEBUG=false
+      
+    volumes:
+      - ./logs:/deploy/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5005/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'

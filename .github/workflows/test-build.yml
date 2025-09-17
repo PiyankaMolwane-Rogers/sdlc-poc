@@ -1,0 +1,36 @@
+name: Test Build & Push to ECR
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:  # Manual trigger
+
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Test Docker build
+        run: |
+          docker build -t test-image .
+          echo "Docker build successful"
+      
+      - name: Test container startup
+        run: |
+          docker run -d --name test-container -p 5005:5005 test-image
+          sleep 10
+          docker logs test-container
+          docker stop test-container
+
+  call-publish:
+    needs: test-build
+    if: github.ref == 'refs/heads/main'
+    uses: techm-ai-solutions/deploy-trial-repo/.github/workflows/build-and-push-to-ecr.yml@feature
+    with:
+      input-ecr-repo-name: "mgmt-ai/mgmt-ai-sdlc"
+      input-environment: "feature"
+    secrets: inherit
