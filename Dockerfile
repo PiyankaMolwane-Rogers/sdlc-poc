@@ -1,5 +1,5 @@
 # Multi-stage build for Angular 19 application
-FROM node:18.18-alpine3.18 AS builder
+FROM node:20-alpine AS builder
 
 # Add labels for better maintainability
 LABEL maintainer="TechM AI Solutions"
