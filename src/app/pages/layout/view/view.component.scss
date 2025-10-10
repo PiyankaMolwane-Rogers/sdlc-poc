@@ -1,0 +1,9 @@
+.view {
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+:host ::ng-deep .p-divider.p-divider-horizontal {
+  margin: 0.75rem 0;
+  padding: 0 0.75rem;
+}

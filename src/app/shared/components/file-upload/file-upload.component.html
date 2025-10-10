@@ -1,0 +1,33 @@
+<div class="tm-file">
+  <label [class.required]="required" class="tm-file-label label-text normal-text" [for]="id"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <input
+    #fileUpload
+    type="file"
+    [id]="id"
+    class="file-upload"
+    [multiple]="multiple"
+    [accept]="accept"
+    [(ngModel)]="data"
+    [ngModelOptions]="{ standalone: true }"
+    (input)="onChange()"
+    (change)="onChange(); select($event)"
+    (blur)="onTouchedFn()"
+    [required]="required"
+  />
+  <div class="tm-file-block flex align-items-center justify-content-between px-2 w-full relative">
+    <span class="mr-5 text-color-secondary overflow-hidden white-space-nowrap text-overflow-ellipsis">
+      {{ placeholder }}
+    </span>
+    <button
+      (click)="fileUpload.click()"
+      pButton
+      pRipple
+      type="button"
+      icon="pi pi-paperclip"
+      class="p-button-rounded p-button-text absolute right-0"
+    ></button>
+  </div>
+</div>

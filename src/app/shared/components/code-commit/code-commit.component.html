@@ -1,0 +1,35 @@
+<p-button (click)="showDialog()" [label]="item.label | translate" />
+<p-dialog [header]="'COMMIT_HEADER' | translate" [(visible)]="visible">
+  <p class="text-sm">{{ 'SELECT_EXISTING' | translate }}</p>
+  <div class="flex align-items-center gap-3 mb-5">
+    <p-dropdown
+      [options]="repoList"
+      [(ngModel)]="selectedRepo"
+      optionLabel="name"
+      [placeholder]="'SELECT_REPO' | translate"
+    />
+    <p-dropdown
+      [options]="selectedRepo.branches"
+      [placeholder]="'SELECT_BRANCH' | translate"
+      [disabled]="!selectedRepo"
+      [(ngModel)]="selectedBranch"
+    >
+      <ng-template let-item pTemplate="selectedItem">
+        {{ item }}
+      </ng-template>
+      <ng-template let-item pTemplate="item">
+        {{ item }}
+      </ng-template>
+    </p-dropdown>
+  </div>
+  <!-- {{'LABEL_OR' | translate}}
+        <p class="text-sm">{{'CREATE_REPO' | translate}}</p>
+        <div class="flex align-items-center gap-3 mb-3">
+            <input pInputText id="repo" class="flex-auto" [placeholder]="'ENTER_REPO' | translate" />
+            <input pInputText id="branch" class="flex-auto" [placeholder]="'ENTER_BRANCH' | translate"  />
+        </div> -->
+  <div class="flex justify-content-end gap-2">
+    <p-button [label]="'CANCEL' | translate" severity="secondary" (click)="closeDialog()" />
+    <p-button [label]="'COMMIT' | translate" (click)="commitCode()" [disabled]="!selectedBranch || !selectedRepo" />
+  </div>
+</p-dialog>

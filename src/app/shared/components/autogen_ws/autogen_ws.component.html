@@ -1,0 +1,27 @@
+<p-card [style]="{ width: '100%' }">
+  <p-scrollPanel #vs [style]="{ width: '100%', height: '55vh' }">
+    <p-fieldset *ngFor="let event of events" styleClass="mb-2" [toggleable]="true" [collapsed]="event.flag">
+      <ng-template pTemplate="header">
+        <div class="flex align-items-center">
+          <span class="mr-1" [class]="giveIcon(event)"></span>
+          <span class="font-light text-sm" [class]="event.bgColor">{{ event.status }}</span>
+        </div>
+      </ng-template>
+      <markdown mermaid [data]="event.content" [mermaidOptions]="mermaidOptions"></markdown>
+    </p-fieldset>
+  </p-scrollPanel>
+  <div class="placeholder"><div class="dot-elastic" *ngIf="loading"></div></div>
+  <ng-template pTemplate="footer">
+    <div class="p-inputgroup">
+      <input type="text" pInputText placeholder="Please enter your question" [(ngModel)]="codeInput" />
+      <button
+        type="button"
+        pButton
+        icon="pi pi-arrow-right"
+        styleClass="p-button-warn"
+        (click)="generateCode()"
+        [disabled]="isDisabled"
+      ></button>
+    </div>
+  </ng-template>
+</p-card>

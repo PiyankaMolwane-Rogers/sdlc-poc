@@ -1,0 +1,70 @@
+::ng-deep {
+  p-multiselect .p-multiselect-header .p-multiselect-items .p-multiselect-item .p-checkbox {
+    display: none;
+  }
+}
+
+.input-form {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  // padding: 0 10px;
+  align-items: center;
+}
+
+.input-container {
+  margin-left: -1rem;
+}
+
+input[type='hidden'] {
+  border: 1px solid orange;
+}
+
+::ng-deep .p-dropdown .p-inputtext {
+  display: flex;
+  align-items: center;
+}
+
+::ng-deep .p-button {
+  font-size: 0.85rem;
+}
+
+.p-fluid .p-inputtext {
+  width: 100%;
+}
+
+:host ::ng-deep .p-toast .p-toast-message-content {
+  padding: 8px 0px 8px 5px;
+}
+:host ::ng-deep .p-inputtextarea {
+  height: 25vh;
+}
+:host ::ng-deep .p-toast .c-toast-success {
+  border-left: 5px solid rgb(10, 172, 10);
+}
+
+:host ::ng-deep .p-toast .c-toast-error {
+  border-left: 5px solid rgb(145, 30, 30);
+}
+
+.border-full {
+  border: 1px solid #faf9fa;
+  border-radius: 5px;
+  min-height: 75vh;
+  padding: 10px;
+}
+
+.card {
+  background-color: #fff;
+  margin-top: 1rem;
+  border: 1px solid #eee;
+}
+.input-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  button {
+    text-wrap: nowrap;
+  }
+}

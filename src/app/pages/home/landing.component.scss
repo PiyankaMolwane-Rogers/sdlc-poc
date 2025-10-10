@@ -1,0 +1,72 @@
+$primary-color: #3f51b5;
+$secondary-color: #ffffff;
+
+$button-hover-color: #303f9f;
+$right-background-color: #f0f0f0; // Add a new variable for the right background color
+
+.login-page {
+  display: flex;
+  height: 100vh;
+}
+
+.left {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: $primary-color;
+}
+
+.left img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+
+.right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: $right-background-color; // Use the new background color
+  padding: 20px;
+}
+
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: $secondary-color;
+  padding: 2em;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+label {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: $primary-color;
+}
+
+.welcome-message {
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #555;
+}
+
+button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  background-color: $primary-color;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+button:hover {
+  background-color: $button-hover-color;
+}

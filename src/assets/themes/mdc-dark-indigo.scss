@@ -1,0 +1,274 @@
+@import url('primeng/resources/themes/mdc-dark-indigo/theme.css');
+@import '../../styles.scss';
+
+.body {
+  background-color: #111217;
+}
+
+.p-panel .p-panel-content {
+  padding: 0;
+  background-color: #111217;
+  border-radius: 0;
+  border: none;
+}
+
+.p-tabview .p-tabview-nav {
+  background-color: #111217;
+}
+
+.p-tabview .p-tabview-panels {
+  padding: 0.25rem;
+}
+.p-tabview-title {
+  line-height: 1;
+  font-size: 0.85rem;
+}
+
+.top-header {
+  padding: 0.5rem 0.5rem;
+  background-color: #181b1f;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: $header-height;
+}
+
+.short-desc {
+  color: #cfcfcf;
+}
+
+.side-nav {
+  margin: 0;
+  padding: 0.25rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  list-style: none;
+  background-color: #111217;
+  // box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.1);
+  // border-top: 1px solid #222;
+  // border-bottom: 1px solid #222;
+  height: 100%;
+
+  .sidenav-disabled {
+    pointer-events: none;
+    opacity: 40%;
+  }
+}
+
+.side-panel {
+  height: 100%;
+  display: block;
+
+  .p-toggleable-content {
+    height: 100%;
+
+    .p-panel-content {
+      height: 100%;
+      border-radius: 0;
+    }
+  }
+}
+
+.footer {
+  height: $footer-height;
+  display: flex;
+  justify-content: center;
+  padding: 1px 0;
+  font-size: 12px;
+  font-weight: 400;
+  background-color: #333;
+}
+
+.nav-item {
+  background-color: #181b1f;
+  border: 1px solid #24272d;
+  border-radius: 0 10px 10px 0;
+  // margin: 0 10px;
+}
+
+.active {
+  // border: 1px solid rgb(255, 255, 255, 0.5);
+  background-color: #111217;
+}
+
+.tm-file-block {
+  background: #25292e;
+  border: 1px solid #464751;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  // height: 1.9rem;
+  height: 2.6rem;
+}
+
+.tm-file-block:hover {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.p-card .p-card-title {
+  color: #fff;
+}
+
+.card:hover {
+  box-shadow: 0.5rem 0.7rem 2rem 0px rgb(76 76 76 / 75%);
+}
+
+.main {
+  background-color: #111217;
+}
+
+ul {
+  margin: 0;
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+}
+
+label {
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.image-container {
+  width: 100%;
+  max-width: 500px;
+  max-height: 500px;
+  height: 100%;
+  // margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  // text-align: center;
+}
+
+.p-inputtextarea,
+.p-inputtext,
+.p-dropdown {
+  font-size: 0.8rem;
+  padding: 0.5rem 0.5rem;
+  height: 2.6rem;
+  align-items: center;
+  border: 1px solid #464751;
+  background-color: #25292e;
+}
+
+.p-inputtextarea {
+  height: 3rem;
+}
+
+.p-tabview {
+  .p-tabview-title {
+    line-height: 1;
+    font-size: 0.85rem;
+  }
+
+  .p-tabview-nav {
+    border: 1px solid #111217;
+    border-bottom: none;
+
+    .p-tabview-ink-bar {
+      background: none;
+    }
+  }
+
+  .p-tabview-nav li {
+    .p-tabview-nav-link {
+      border: 1px solid transparent;
+      color: var(--surface-800);
+      background-color: #181b1f;
+    }
+
+    .p-tabview-nav-link:hover {
+      border: 1px solid #12161d;
+      border-radius: 5px;
+    }
+
+    .p-tabview-nav-link:focus {
+      background-color: transparent;
+    }
+  }
+  .p-tabview-nav-btn.p-link {
+    background-color: var(--surface-50);
+  }
+}
+
+.p-radiobutton .p-radiobutton-box.p-highlight {
+  background: #20323c !important;
+}
+
+.p-highlight {
+  background-color: #111217;
+  border-radius: 5px;
+  border: none !important;
+  margin: 0;
+  color: #a9b2e5 !important;
+}
+
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  border-color: #a9b2e5;
+  border-width: 0 0 2px 0;
+}
+
+.normal-text {
+  color: var(--surface-800);
+}
+
+.toggle {
+  background-color: #20323c;
+  box-shadow: 0 5px 5px -4px #000000bf;
+}
+table,
+th,
+td {
+  border: 1px solid #464751;
+  border-collapse: collapse;
+  text-align: start;
+}
+td,
+th {
+  padding-left: 0.5rem;
+}
+
+body::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+  height: 5px;
+}
+
+body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body::-webkit-scrollbar-thumb {
+  background-color: darkgrey;
+  border-radius: 10px;
+}
+
+// :host ::ng-deep .p-tabview .p-tabview-nav-container .p-tabview-nav-btn.p-link{
+.p-tabview .p-tabview-nav-container .p-tabview-nav-btn.p-link {
+  background-color: var(--surface-50);
+}
+
+.p-card {
+  background-color: #25292e;
+  border-radius: 5px;
+}
+
+table,
+td,
+th {
+  border: 1px solid #ddd;
+  padding: 0.5rem 0.5rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+td {
+  text-align: center;
+}
+
+th {
+  background-color: #181b1f;
+}

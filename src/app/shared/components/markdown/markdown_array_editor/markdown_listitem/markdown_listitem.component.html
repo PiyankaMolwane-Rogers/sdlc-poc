@@ -1,0 +1,49 @@
+<div class="px-3" *ngIf="item.section == ''">
+  <markdown mermaid [data]="item.heading"></markdown>
+</div>
+<p-card *ngIf="item.section != ''">
+  <ng-template pTemplate="header">
+    <div class="flex align-items-center justify-content-between px-2">
+      <markdown mermaid [data]="item.heading"></markdown>
+      <span class="p-buttonset flex align-items-center">
+        <p-button
+          icon="pi pi-pencil"
+          styleClass="p-button-sm p-button-primary p-button-rounded p-button-text"
+          (onClick)="editData(item)"
+        ></p-button>
+        <p-button
+          icon="pi pi-refresh"
+          styleClass="p-button-sm  p-button-warning p-button-rounded p-button-text"
+          (onClick)="reviseData(item)"
+        ></p-button>
+        <p-button
+          icon="pi pi-times"
+          styleClass="p-button-sm p-button-danger p-button-rounded  p-button-text"
+          (onClick)="deleteData(item)"
+        ></p-button>
+      </span>
+    </div>
+  </ng-template>
+  <p class="m-0 px-2">
+    <markdown mermaid [data]="item.section"></markdown>
+  </p>
+</p-card>
+<p-dialog [(visible)]="isContext" class="w-6">
+  <ng-template pTemplate="headless">
+    <div class="flex flex-column p-1 gap-4" style="border-radius: 12px">
+      <div class="inline-flex flex-column gap-2">
+        <markdown mermaid [data]="item.heading + '\n' + item.section"></markdown>
+        <textarea
+          rows="8"
+          class="w-full p-1"
+          pInputTextarea
+          [placeholder]="'Instruction for revision'"
+          [(ngModel)]="instruction"
+        ></textarea>
+      </div>
+      <div class="flex align-items-center gap-2">
+        <p-button label="Revise" class="w-full" (onClick)="getRevisedData()" />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

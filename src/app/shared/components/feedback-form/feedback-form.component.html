@@ -1,0 +1,38 @@
+<ng-container *ngIf="!feedbackSubmit">
+  <div *ngIf="feedbackNotSubmitted > 0" class="w-full">
+    <p-divider align="center" class="w-full mb-1">
+      <span class="p-tag">Feedback</span>
+    </p-divider>
+    <div class="flex gap-2">
+      <ng-container *ngFor="let item of feedbackItems; let i = index">
+        <app-feedback-item
+          [requestId]="item.id"
+          *ngIf="item.status == 'success'; else elseBlock"
+          (submitted)="feedbackSubmitHandle()"
+          [feedbackNotSubmitted]="feedbackNotSubmitted"
+          class="w-full"
+        ></app-feedback-item>
+        <ng-template #elseBlock>
+          <div class="flex-grow-1 w-full"></div>
+        </ng-template>
+      </ng-container>
+    </div>
+  </div>
+</ng-container>
+
+<!-- <form [formGroup]="feedbackForm" class="flex flex-column justify-content-center align-items-center">
+      <p-rating formControlName="rating" [cancel]="false"></p-rating>
+      <textarea rows="10" cols="90" pInputTextarea style="resize: none;height: auto;"
+        formControlName="feedback"></textarea>
+      <button pButton class="mt-2 w-max" [disabled]="feedbackForm.invalid" (click)="feedbackclick()">
+        Submit
+      </button>
+    </form> -->
+<!-- <form [formGroup]="feedbackForm" class="flex flex-column justify-content-center align-items-center">
+      <app-custom-rating formControlName="rating"></app-custom-rating>
+      <textarea rows="10" cols="90" pInputTextarea style="resize: none;height: auto;"
+        formControlName="feedback"></textarea>
+      <button pButton class="mt-2 w-max" [disabled]="feedbackForm.invalid" (click)="feedbackclick()">
+        Submit
+      </button>
+    </form> -->

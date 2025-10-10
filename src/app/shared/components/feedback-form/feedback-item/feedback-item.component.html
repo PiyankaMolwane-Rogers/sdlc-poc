@@ -1,0 +1,18 @@
+<ng-container>
+  <ng-container *ngIf="!feedbackSubmit">
+    <form [formGroup]="feedbackForm" class="flex flex-column justify-content-center align-items-center">
+      <app-custom-rating formControlName="rating" (ratingChange)="updateRating($event)"></app-custom-rating>
+      <textarea
+        rows="10"
+        cols="80"
+        pInputTextarea
+        style="resize: none; height: auto"
+        formControlName="feedback"
+      ></textarea>
+      <button pButton class="mt-2 w-max" [disabled]="feedbackForm.invalid" (click)="feedbackclick()">Submit</button>
+    </form>
+  </ng-container>
+  <ng-container *ngIf="feedbackSubmit && feedbackNotSubmitted > 0">
+    <div class="w-full"></div>
+  </ng-container>
+</ng-container>

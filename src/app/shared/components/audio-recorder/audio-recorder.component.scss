@@ -1,0 +1,193 @@
+::ng-deep .p-dialog .p-dialog-header {
+  padding: 2px 5px;
+  background-color: #e7e7e7;
+}
+::ng-deep .p-dialog .p-dialog-header-close-icon {
+  color: rgb(41, 39, 39);
+}
+
+::ng-deep .p-dialog .p-dialog-header .p-dialog-title {
+  font-size: 1rem;
+  color: white;
+}
+::ng-deep .p-dialog .p-dialog-content {
+  padding: 0px;
+}
+.upload {
+  // position: fixed;
+  // bottom: 20px;
+  // right: 20px;
+  height: 2rem !important;
+  width: 2rem !important;
+}
+.box {
+  width: 48vw;
+  height: 44vh;
+  border-radius: 5px;
+  display: flex;
+  background-color: rgb(255, 255, 255, 0.95);
+  position: relative;
+  font-size: 14px;
+}
+.box-title {
+  font-weight: 500;
+  color: #222;
+}
+.file-upload,
+.record-audio {
+  width: 50%;
+  height: 100%;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  /* gap: 10px; */
+}
+
+.upload-box,
+.record-box,
+.file-list-box {
+  height: 60%;
+  width: 100%;
+  border: 2px solid #777;
+  border-radius: 5px;
+  color: #222;
+}
+.upload-box {
+  border: 2px dashed #777;
+  /* position: relative; */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  /* gap: 5px; */
+  color: #222;
+}
+.file-browse {
+  color: #333;
+  padding: 5px 15px;
+  box-shadow: 0px 0px 12px 0.1px #999;
+  border-radius: 5px;
+  z-index: 3;
+  cursor: pointer;
+  position: relative;
+}
+.file-browse-input {
+  opacity: 0;
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+}
+.file-list-box {
+  display: flex;
+  flex-direction: column;
+}
+.file-item {
+  font-size: 16px;
+  padding: 7.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #777;
+}
+.file-item:hover {
+  background-color: rgba(226, 226, 226, 0.4);
+}
+.file-delete {
+  margin-left: auto;
+  cursor: pointer;
+  color: #dc2626;
+}
+.btn-upload {
+  padding: 8px;
+  background-color: #dc2626;
+  color: #fff;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+}
+.btn-upload-file {
+  margin-top: 15px;
+  align-self: center;
+}
+.btn-upload-voice {
+  margin-left: auto;
+}
+.btn-disable {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.fileover {
+  border: 2px dashed #1d4ed8;
+  color: #1d4ed8;
+}
+.overlay {
+  width: 50%;
+  height: 100%;
+  z-index: 10;
+  background-color: #333;
+  opacity: 0.4;
+  position: absolute;
+  top: 0;
+}
+.overlay-left {
+  left: 0;
+}
+.overlay-right {
+  right: 0;
+}
+
+.record-box-controls {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+}
+.btn-controls {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  border: 1px solid #999;
+  font-size: 24px;
+  cursor: pointer;
+  color: black;
+}
+.btn-mic {
+  background-color: #dc2626;
+  color: #fff;
+}
+.play-upload {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+}
+.mic-disable {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.record-timer {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.record-status {
+  margin: 0;
+  font-size: 14px;
+  color: #222;
+}
+.record-timer {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 400;
+  color: #222;
+}

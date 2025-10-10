@@ -1,0 +1,18 @@
+<div class="button-container">
+  <p-button label="{{ output }}" (click)="outputClick(output)" *ngFor="let output of item" />
+</div>
+<div *ngIf="selectedXHTML">
+  <button class="refresh cursor-pointer" (click)="openInNewTab()" pTooltip="Open in New Tab">
+    <i class="pi pi-window-maximize"></i>
+  </button>
+  <!-- <p-button icon="pi pi-window-maximize" pTooltip="Open in New Tab" (click)="openInNewTab()" /> -->
+  <!-- *ngIf="outputItems.length > 0" (click)="outputClick(output)"  [srcdoc]="selectedXTML"-->
+  <iframe name="iframe_a" height="400px" width="100%" frameborder="1" title="Iframe" [srcdoc]="sanitizeXHTML"> </iframe>
+  <div class="mx-2 flex justify-content-between overflow-x-auto paragraph" style="border: 1px solid #eee">
+    <pre style="padding: 4px" class="html-viewer">{{ jsonResponse }}</pre>
+    <app-copy [value]="jsonResponse" [isCopied]="isCopied" (copiedChange)="setCopiedState($event)"></app-copy>
+  </div>
+
+  <!-- <p-button icon="pi pi-download" pTooltip="download source code" (click)="downloadAsWord()">
+  </p-button> -->
+</div>

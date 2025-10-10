@@ -1,0 +1,11 @@
+<!-- {{item|json}} -->
+<div class="container">
+  <div class="card" *ngFor="let it of item.value">
+    <div class="img-container">
+      <img [src]="returnUrl(it.image)" style="width: 100%" />
+    </div>
+    <div class="md-container">
+      <markdown [data]="it.description"> </markdown>
+    </div>
+  </div>
+</div>

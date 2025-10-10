@@ -1,0 +1,22 @@
+# Standalone Node.js server approach
+FROM node:18.18-alpine3.18
+
+WORKDIR /app
+
+# Copy package files and install dependencies
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Copy built application (assumes you've already built locally)
+COPY dist/ ./dist/
+
+# Simple Express server to serve static files
+RUN echo 'const express = require("express"); \
+const path = require("path"); \
+const app = express(); \
+app.use(express.static("dist")); \
+app.get("*", (req, res) => res.sendFile(path.join(__dirname, "dist/index.html"))); \
+app.listen(8080, () => console.log("Server running on port 8080"));' > server.js
+
+EXPOSE 8080
+CMD ["node", "server.js"]

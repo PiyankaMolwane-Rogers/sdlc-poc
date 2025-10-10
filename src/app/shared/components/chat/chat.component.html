@@ -1,0 +1,18 @@
+<div class="chatbox" #scrollableChat>
+  <article>
+    <ul class="chat">
+      <li [class]="message.botUserFlag" *ngFor="let message of data">
+        <div class="entete">
+          <h3>
+            <img src="./assets/images/chatbot.svg" style="width: 30px" alt="bot" *ngIf="message.botUserFlag == 'bot'" />
+            <img src="./assets/images/user.svg" style="width: 25px" alt="user" *ngIf="message.botUserFlag == 'user'" />
+            {{ message.botUserFlag | titlecase }}&nbsp;&nbsp;
+          </h3>
+        </div>
+        <div class="msg">
+          {{ message.msg }}
+        </div>
+      </li>
+    </ul>
+  </article>
+</div>

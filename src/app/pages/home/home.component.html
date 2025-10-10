@@ -1,0 +1,61 @@
+<div class="main">
+  <div class="top-header">
+    <div class="flex align-items-center gap-4">
+      <a [routerLink]="['/']"><img [src]="appLogo" alt="logo" class="w-7rem" /> </a>
+
+      <!-- <p></p>
+      <a  *ngIf="ishome" [routerLink]="['/']"><img [src]="appLogo" alt="logo" class="w-7rem" /> </a> 
+       -->
+
+      <p class="m-0 header-title">SDLC</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.5rem">
+      <button
+        pButton
+        title="video Recording"
+        icon="pi pi-video"
+        class="p-button-sm p-button-text"
+        (click)="url_redirect(video)"
+        *ngIf="video"
+      ></button>
+      <button
+        pButton
+        title="Logout"
+        icon="pi pi-power-off"
+        class="p-button-sm p-button-text"
+        (click)="logout()"
+      ></button>
+    </div>
+  </div>
+  <div class="col-2 dropdown-type">
+    <!--  <label class="mr-2 mb-2 block label-text normal-text">{{"MODEL_TYPE" | translate}}</label>
+    <p-dropdown
+    class="w-full"
+    styleClass="dd-style centered-placeholder"
+    [options]="types"
+    (onChange)="onTypeChange($event)"
+    [placeholder]="'SELECT' | translate"
+    [(ngModel)]="selectedType"
+    >
+  </p-dropdown> -->
+  </div>
+  <div class="home-items">
+    <ng-container *ngFor="let nav of navItems; index as i">
+      <div
+        *ngIf="nav.is_enabled"
+        class="flex flex-column justify-content-center align-items-center cursor-pointer gap-1 p-1"
+        [routerLink]="'/view/' + nav.route"
+        (click)="selectNav(nav.nav_id, nav.ui_name)"
+      >
+        <p-card styleClass="border-round card w-12rem max-h-16rem py-4 px-2" [header]="nav.ui_name | translate">
+          <ng-template pTemplate="header">
+            <img [src]="nav.icon_logo" [alt]="nav.icon_logo" class="border-round-top-md" />
+          </ng-template>
+          <div [pTooltip]="nav.description | translate" class="m-0 p-0 short-desc" tooltipPosition="bottom">
+            {{ nav.description | translate }}
+          </div>
+        </p-card>
+      </div>
+    </ng-container>
+  </div>
+</div>

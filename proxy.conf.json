@@ -1,0 +1,14 @@
+{
+  "/api/*": {
+    "target": "${NODE_BASE_URL}",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/static/*": {
+    "target": "${NODE_BASE_URL}",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

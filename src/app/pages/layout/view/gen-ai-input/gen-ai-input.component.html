@@ -1,0 +1,333 @@
+<p-toast></p-toast>
+<div class="border-full card">
+  <form [formGroup]="inputForm" class="input-form">
+    <ng-container *ngFor="let row of inputItems; let i = index">
+      <div class="grid w-full input-container">
+        <div *ngFor="let item of row.items" [ngSwitch]="item.display_type" [class]="'col-' + item.col_span">
+          <ng-container *ngSwitchCase="'view label'">
+            <label class="text-sm normal-text" [innerHTML]="item.label | translate"></label>
+          </ng-container>
+          <span class="pl-2 vertical-align-middle" *ngIf="helpURL && i === 0"
+            ><a [href]="assetURL + helpURL" target="_blank"
+              ><i
+                class="pi pi-info-circle text-primary"
+                [pTooltip]="'Help' | translate"
+                tooltipPosition="bottom"
+              ></i></a
+          ></span>
+          <ng-container *ngSwitchCase="'text'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }} <span *ngIf="item.is_required" class="p-error">*</span></label
+              >
+              <input
+                class="w-full"
+                pInputText
+                [type]="item.datatype"
+                [placeholder]="(item.placeholder | translate) || ''"
+                [formControlName]="item.field_name"
+              />
+            </div>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'chip input'">
+            <div class="flex flex-column w-full p-fluid">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }} <span *ngIf="item.is_required" class="p-error">*</span></label
+              >
+              <p-chips [formControlName]="item.field_name"></p-chips>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'text area'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }}
+                <span *ngIf="item.is_required" class="p-error">*</span>
+              </label>
+              <textarea
+                rows="8"
+                class="w-full p-1"
+                pInputTextarea
+                [placeholder]="(item.placeholder | translate) || ''"
+                [formControlName]="item.field_name"
+              ></textarea>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'drop down'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }}
+                <span *ngIf="item.is_required" class="p-error">*</span>
+              </label>
+              <!-- default placeholder needs to be extra space, 
+              otherwise it shows first option as selected -->
+              <p-dropdown
+                class="w-full"
+                styleClass="dd-style"
+                [options]="item.value"
+                [placeholder]="(item.placeholder | translate) || ' '"
+                [formControlName]="item.field_name"
+              >
+                <ng-template let-item pTemplate="selectedItem">
+                  {{ item }}
+                </ng-template>
+                <ng-template let-item pTemplate="item">
+                  {{ item }}
+                </ng-template>
+              </p-dropdown>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'fetch drop down'">
+            <app-fetch-dropdown [item]="item" [formControlName]="item.field_name"></app-fetch-dropdown>
+          </ng-container>
+          <ng-container *ngSwitchCase="'conditional drop down'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }}
+                <span *ngIf="item.is_required" class="p-error">*</span>
+              </label>
+              <app-conditional-dropdown
+                [selectedType]="getControl(item.dependent_on).value ? getControl(item.dependent_on).value : ''"
+                [item]="item"
+                [formControlName]="item.field_name"
+              ></app-conditional-dropdown>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'multi select'">
+            <label class="mr-2 label-text normal-text"
+              >{{ item.label | translate }}
+              <span *ngIf="item.is_required" class="p-error">*</span>
+            </label>
+            <p-multiSelect
+              class="w-full"
+              [showHeader]="false"
+              [options]="item.value"
+              [placeholder]="(item.placeholder | translate) || ' '"
+              [formControlName]="item.field_name"
+            >
+              <ng-template let-item pTemplate="selectedItem">
+                {{ item }}
+              </ng-template>
+              <ng-template let-item pTemplate="item">
+                {{ item }}
+              </ng-template>
+            </p-multiSelect>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'external_link'">
+            <i class="pi pi-external-link"></i
+            ><img
+              (click)="openExternalLink(item)"
+              [src]="assetURL + item.value"
+              alt="button"
+              class="pl-3 cursor-pointer"
+            />
+
+            <!-- <p-button 
+    [label]="(item.label|translate)" 
+    icon="pi pi-external-link" 
+    (click)="openExternalLink(item.value)" 
+     /> -->
+          </ng-container>
+          <ng-container *ngSwitchCase="'multiple file upload'">
+            <app-file-upload
+              [label]="item.label"
+              [multiple]="true"
+              [placeholder]="(item.placeholder | translate) || ''"
+              [required]="item.is_required"
+              (change)="onFileSelect($event, item)"
+              [accept]="item.value"
+            ></app-file-upload>
+          </ng-container>
+          <ng-container *ngSwitchCase="'selectable carousel'">
+            <app-image-picker [item]="item" [formControlName]="item.field_name"></app-image-picker>
+          </ng-container>
+          <ng-container *ngSwitchCase="'image mask'">
+            <app-image-mask
+              [formControlName]="item.field_name"
+              [item]="item"
+              [inputFile]="getControl(item.dependent_on).value"
+            ></app-image-mask>
+          </ng-container>
+          <ng-container *ngSwitchCase="'img upload preview'">
+            <app-file-upload
+              [label]="item.label"
+              [multiple]="false"
+              [placeholder]="(item.placeholder | translate) || ''"
+              [accept]="item.value"
+              [required]="item.is_required"
+              (change)="onFileSelect($event, item)"
+            ></app-file-upload>
+            <app-image-preview [inputFile]="inputForm.get(item.field_name)?.value"></app-image-preview>
+          </ng-container>
+          <ng-container *ngSwitchCase="'file upload'">
+            <!-- <app-auto-file-upload [item]="item" [formControlName]="item.field_name"></app-auto-file-upload> -->
+            <app-file-upload
+              [label]="item.label"
+              [multiple]="false"
+              [placeholder]="(item.placeholder | translate) || ''"
+              [accept]="item.value"
+              [required]="item.is_required"
+              (change)="onFileSelect($event, item)"
+            ></app-file-upload>
+          </ng-container>
+          <ng-container *ngSwitchCase="'audio recorder'">
+            <app-audio-recorder
+              [label]="item.label"
+              [required]="item.is_required"
+              [placeholder]="(item.placeholder | translate) || ''"
+              [accept]="item.value"
+              [formControlName]="item.field_name"
+            ></app-audio-recorder>
+          </ng-container>
+          <ng-container *ngSwitchCase="'radio'">
+            <app-radio-button
+              [label]="item.label"
+              [required]="item.is_required"
+              [value]="item.value"
+              [default]="item.default_value"
+              [formControlName]="item.field_name"
+              [orientation]="'flex-row'"
+            ></app-radio-button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'radio horizontal'">
+            <app-radio-button
+              [label]="item.label"
+              [required]="item.is_required"
+              [value]="item.value"
+              [default]="item.default_value"
+              [formControlName]="item.field_name"
+              [orientation]="'flex-column'"
+            ></app-radio-button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'switch'">
+            <app-switch
+              [label]="item.label"
+              [value]="item.value"
+              [required]="item.is_required"
+              [default]="item.default_value"
+              [formControlName]="item.field_name"
+            ></app-switch>
+          </ng-container>
+          <ng-container *ngSwitchCase="'checkbox'">
+            <app-checkbox
+              [label]="item.label"
+              [value]="item.value"
+              [required]="item.is_required"
+              [orientation]="'flex-row'"
+              [formControlName]="item.field_name"
+            ></app-checkbox>
+          </ng-container>
+          <ng-container *ngSwitchCase="'checkbox horizontal'">
+            <app-checkbox
+              [label]="item.label"
+              [value]="item.value"
+              [required]="item.is_required"
+              [orientation]="'flex-column'"
+              [formControlName]="item.field_name"
+            ></app-checkbox>
+          </ng-container>
+          <ng-container *ngSwitchCase="'search dropdown'">
+            <app-search-dropdown
+              [item]="item"
+              [label]="item.label"
+              [options]="item.value"
+              [required]="item.is_required"
+              [formControlName]="item.field_name"
+            ></app-search-dropdown>
+          </ng-container>
+          <ng-container *ngSwitchCase="'view select'">
+            <app-view-select
+              [label]="item.label"
+              [required]="item.is_required"
+              [options]="item.value"
+              [placeholder]="item.placeholder"
+              [formControlName]="item.field_name"
+            ></app-view-select>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'comparison drop down'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }}
+                <span *ngIf="item.is_required" class="p-error">*</span>
+              </label>
+              <app-comparison-dropdown [item]="item" [formControlName]="item.field_name"></app-comparison-dropdown>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'multiselect model drop down'">
+            <div class="flex flex-column w-full">
+              <label class="mr-2 label-text normal-text"
+                >{{ item.label | translate }}
+                <span *ngIf="item.is_required" class="p-error">*</span>
+              </label>
+              <app-multiselect-model
+                [formControlName]="item.field_name"
+                [placeholder]="item.placeholder"
+                [settings]="item.settings"
+                [data]="item.value"
+              ></app-multiselect-model>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'view select table'">
+            <app-view-select-table
+              [label]="item.label"
+              [required]="item.is_required"
+              [options]="item.value"
+              [placeholder]="item.placeholder"
+              [formControlName]="item.field_name"
+              [item]="item"
+            ></app-view-select-table>
+          </ng-container>
+          <!-- <ng-container *ngSwitchCase="'datagen'">
+          <app-synth-data-gen [placeholder]="item.placeholder" [label]="item.label" [required]="item.is_required" [options]="item.value"
+             [formControlName]="item.field_name" [dataGenRequestId]="dataGenRequestId" [item]="item"></app-synth-data-gen>
+        </ng-container> -->
+
+          <ng-container *ngSwitchCase="'markdown'">
+            <app-markdown [item]="item"></app-markdown>
+          </ng-container>
+          <ng-container *ngSwitchCase="'fetch work items'">
+            <app-project-work-items [item]="item" [formControlName]="item.field_name"></app-project-work-items>
+          </ng-container>
+          <ng-container *ngSwitchCase="'story refinement'">
+            <app-project-work-items
+              [item]="item"
+              [tableWithTextArea]="true"
+              [formControlName]="item.field_name"
+            ></app-project-work-items>
+          </ng-container>
+          <ng-container *ngSwitchCase="'co-pilot integration'">
+            <app-autogen_ws [item]="item"></app-autogen_ws>
+          </ng-container>
+          <ng-container *ngSwitchCase="'button'">
+            <button pButton [disabled]="inputForm.invalid" (click)="onClick(item)">
+              {{ item.label | translate }}
+            </button>
+          </ng-container>
+
+          <div *ngIf="item.field_name && inputForm.controls[item.field_name].touched">
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['required']" class="p-error">{{
+              'REQ_ERR' | translate
+            }}</small>
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['max']" class="p-error">
+              {{ 'MAX_ERR' | translate: { label: item.label | translate, val: item.max_val } }}</small
+            >
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['min']" class="p-error">{{
+              'MIN_ERR' | translate: { label: item.label | translate, val: item.min_val }
+            }}</small>
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['pattern']" class="p-error"
+              >{{ 'PATTERN_ERR' | translate }}
+            </small>
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['wrongextension']" class="p-error"
+              >{{ 'FILE_ERR' | translate: { value: item.value | json } }}
+            </small>
+            <small *ngIf="inputForm.controls[item.field_name].errors?.['sizeexceed']" class="p-error"
+              >{{ 'FILE_SIZE_ERR' | translate: { value: item.max_val | json } }}
+            </small>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </form>
+</div>

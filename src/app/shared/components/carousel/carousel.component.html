@@ -1,0 +1,27 @@
+<div class="flex flex-column">
+  <label class="normal-text label-text">{{ item.label | translate }}</label>
+  <ng-container *ngIf="item.value.length > 0; else noResults">
+    <p-carousel [value]="item.value" [numVisible]="1" [numScroll]="1" [circular]="false" [showIndicators]="false">
+      <ng-container *ngIf="item.datatype === 'image'">
+        <ng-template let-path pTemplate="item">
+          <div class="image-container">
+            <div class="relative">
+              <p-button
+                icon="pi pi-download"
+                styleClass="absolute top-0 right-0"
+                *ngIf="canDownload"
+                (onClick)="downloadImage(path)"
+              ></p-button>
+              <p-image [src]="assetURL + path" alt="Image"></p-image>
+            </div>
+          </div>
+        </ng-template>
+      </ng-container>
+    </p-carousel>
+  </ng-container>
+  <ng-template #noResults>
+    <div>
+      <p class="normal-text">{{ 'NO_RESULTS' | translate }} &nbsp;</p>
+    </div>
+  </ng-template>
+</div>

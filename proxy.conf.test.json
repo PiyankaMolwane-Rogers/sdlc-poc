@@ -1,0 +1,20 @@
+{
+  "/static/**": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "bypass": function (req, res, proxyOptions) {
+      console.log('Proxying static request:', req.url);
+    }
+  },
+  "/api/**": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "bypass": function (req, res, proxyOptions) {
+      console.log('Proxying API request:', req.url);
+    }
+  }
+}

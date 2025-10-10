@@ -1,0 +1,142 @@
+.output-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  // justify-content: center;
+  // padding: 0 10px;
+  // margin: 10px;
+  margin-bottom: 10px;
+}
+
+.format-text {
+  white-space: pre-wrap;
+}
+
+.video-player {
+  max-width: 100%;
+  height: 500px;
+}
+
+table,
+th,
+td {
+  border: 1px solid var(--surface-700);
+  border-collapse: collapse;
+  text-align: start;
+}
+td,
+th {
+  padding: 0 0.5rem;
+}
+
+::ng-deep .p-panel .p-panel-content ::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+  height: 5px;
+}
+.paragraph::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.paragraph::-webkit-scrollbar-thumb {
+  background-color: darkgrey !important;
+  border-radius: 10px;
+}
+
+h5 {
+  margin-bottom: 8px;
+}
+
+app-custom-rating {
+  margin-top: 8px;
+}
+.overlayText {
+  position: absolute;
+  top: 380px;
+  height: 450px;
+  width: 92%;
+  // background: rgba(0, 0, 0, 0.26); /* Add a background with some opacity */
+  padding: 15px;
+  border-radius: 5px;
+  font-size: 16px;
+  color: #000;
+  z-index: 1; /* Ensure the overlay text is on top of the iframe */
+}
+.border-full {
+  border: 1px solid #faf9fa;
+  border-radius: 5px;
+  padding: 10px;
+}
+
+.card {
+  background-color: #fff;
+  margin-top: 1rem;
+  border: 1px solid #eee;
+}
+
+// Test case table styling
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.test-case-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+
+  th,
+  td {
+    border: 1px solid var(--surface-700);
+    padding: 8px;
+    vertical-align: top;
+    word-wrap: break-word;
+  }
+
+  th {
+    background-color: var(--surface-100);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  // Column widths
+  .description-col {
+    width: 40%;
+  }
+
+  .steps-col {
+    width: 30%;
+  }
+
+  .results-col {
+    width: 25%;
+  }
+
+  th:first-child,
+  td:first-child {
+    width: 5%; // ID column
+  }
+}
+
+.cell-content {
+  max-height: 200px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  line-height: 1.4;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #ccc;
+    border-radius: 2px;
+  }
+}

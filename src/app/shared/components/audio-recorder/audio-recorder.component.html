@@ -1,0 +1,153 @@
+<div class="tm-file">
+  <label [class.required]="required" class="tm-file-label label-text normal-text" [for]="id"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <div class="tm-file-block flex align-items-center justify-content-between px-2 w-full relative">
+    <span class="mr-5 text-color-secondary overflow-hidden white-space-nowrap text-overflow-ellipsis">
+      {{ placeholder }}
+    </span>
+    <button
+      pButton
+      pRipple
+      icon="pi pi-microphone"
+      type="button"
+      class="upload p-button-rounded p-button-text absolute right-0"
+      (click)="viewprogram()"
+    ></button>
+  </div>
+</div>
+<!-- 
+<button
+pButton
+pRipple
+icon="pi pi-microphone"
+type="button"
+class="upload"
+(click)="viewprogram()"
+></button> -->
+<p-dialog [(visible)]="viewDialog" [modal]="true" (onHide)="modalClose()">
+  <ng-template pTemplate="content">
+    <div class="box">
+      <div
+        [ngClass]="{
+          overlay: overlayPosition.length > 0,
+          'overlay-left': overlayPosition === 'left',
+          'overlay-right': overlayPosition === 'right',
+        }"
+        (click)="changeOverlayPosition('')"
+      ></div>
+      <div class="record-audio" (click)="changeOverlayPosition('right')">
+        <p class="box-title">{{ 'RECORD_AUDIO' | translate }}</p>
+
+        <div class="record-box">
+          <div class="record-box-controls">
+            <div
+              class="btn-controls"
+              (click)="handleReset()"
+              [ngClass]="{ 'btn-controls': true, 'mic-disable': timer === 0 }"
+            >
+              <i class="pi pi-undo text-xl"></i>
+            </div>
+            <div
+              [ngClass]="{
+                'btn-controls': true,
+                'btn-mic': true,
+                'mic-disable': isStopped,
+              }"
+              (click)="handleMicClick()"
+            >
+              <div *ngIf="!isPlay; else elseblock">
+                <i class="pi pi-microphone text-xl"></i>
+              </div>
+              <ng-template #elseblock
+                ><div><i class="pi pi-stop text-xl"></i></div
+              ></ng-template>
+            </div>
+            <div
+              (click)="handlePauseClick()"
+              [ngClass]="{
+                'btn-controls': true,
+                'mic-disable': isStopped || !isPlay,
+              }"
+            >
+              <div *ngIf="!isPaused; else pauseElseblock">
+                <i class="pi pi-pause text-xl"></i>
+              </div>
+              <ng-template #pauseElseblock>
+                <div><i class="pi pi-play text-xl"></i></div>
+              </ng-template>
+            </div>
+          </div>
+          <div class="record-timer" *ngIf="isPaused || isPlay || isStopped">
+            <p class="record-status">{{ status }}</p>
+            <div class="record-timer">{{ toHHMMSS(timer) }}</div>
+          </div>
+        </div>
+        <div class="play-upload">
+          <audio *ngIf="isStopped" controls [style]="{ width: '60%' }">
+            <source id="audioSource" [src]="audioUrl" />
+          </audio>
+          <button
+            [ngClass]="{
+              'btn-upload': true,
+              'btn-upload-voice': true,
+              'btn-disable': file == undefined || overlayPosition !== 'right',
+            }"
+            (click)="onSave()"
+          >
+            <span>{{ 'SAVE' | translate }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="file-upload" (click)="changeOverlayPosition('left')">
+        <p class="box-title">{{ 'UPLOAD_FILES' | translate }}</p>
+        <div
+          class="upload-box"
+          appDragDrop
+          (fileDropped)="onFileDropped($event)"
+          *ngIf="!isUploadedFile; else fileuploadElseblock"
+        >
+          <p>{{ 'DRAG_AND_DROP_FILE' | translate }}</p>
+          <p>{{ 'OR' | translate }}</p>
+          <div class="file-browse">
+            <div style="cursor: pointer">
+              <i class="pi pi-folder-open text-xl"></i> &nbsp;{{ 'BROWSE' | translate }}
+            </div>
+            <input
+              type="file"
+              #fileDropRef
+              id="file-browse-input"
+              class="file-browse-input"
+              (change)="fileBrowseHandler($event)"
+            />
+          </div>
+        </div>
+        <ng-template #fileuploadElseblock>
+          <div class="file-list-box">
+            <div class="file-item">
+              <i class="pi pi-file text-xl"></i>
+              <span>{{ file?.name }}</span>
+              <div (click)="removeFile()" class="file-delete">
+                <i class="pi pi-times text-xl"></i>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+        <button
+          [ngClass]="{
+            'btn-upload': true,
+            'btn-upload-file': true,
+            'btn-disable': file == undefined || overlayPosition !== 'left',
+          }"
+          (click)="onSave()"
+        >
+          <span>{{ 'SAVE' | translate }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- <button (click)="onSave()">Save</button> -->
+  </ng-template>
+</p-dialog>
+<div *ngIf="file">{{ file.name }}</div>

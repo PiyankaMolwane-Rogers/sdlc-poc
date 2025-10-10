@@ -1,0 +1,16 @@
+<div class="flex gap-5">
+  <p-dropdown
+    [options]="options1"
+    [placeholder]="placeholder1"
+    [(ngModel)]="model1"
+    (ngModelChange)="option1Change()"
+  ></p-dropdown>
+  <p-dropdown
+    [options]="options2"
+    [placeholder]="placeholder2"
+    [(ngModel)]="model2"
+    (ngModelChange)="option2Change()"
+  ></p-dropdown>
+</div>
+
+<!-- (onClick)="onTouch()" -->

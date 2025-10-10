@@ -1,0 +1,12 @@
+.layout {
+  display: flex;
+  grid-template-columns: 10% 90%;
+  // overflow-x: hidden;
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+// .layout:hover{
+//   grid-template-columns: 5% 95%;
+// }

@@ -1,0 +1,7 @@
+<div class="flex flex-column w-full">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <p-inputSwitch [(ngModel)]="checked" (ngModelChange)="onChangeFn(this.checked)"></p-inputSwitch>
+</div>

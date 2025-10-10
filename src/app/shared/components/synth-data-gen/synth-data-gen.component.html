@@ -1,0 +1,127 @@
+<div class="grid-layout">
+  <div class="grid-input">
+    <div class="flex flex-column w-full">
+      <label class="mr-2 label-text normal-text"
+        >{{ label[0] | translate }}
+        <span *ngIf="true" class="p-error">*</span>
+      </label>
+      <!-- default placeholder needs to be extra space, 
+              otherwise it shows first option as selected -->
+      <p-dropdown
+        class="w-full"
+        styleClass="dd-style"
+        [options]="item.value"
+        [placeholder]="(placeholder[0] | translate) || ' '"
+        [(ngModel)]="domain"
+        (ngModelChange)="onDomainChangePayload()"
+      >
+        <ng-template let-item pTemplate="selectedItem">
+          {{ item }}
+        </ng-template>
+        <ng-template let-item pTemplate="item"> {{ item }} </ng-template>
+      </p-dropdown>
+    </div>
+    <div class="flex flex-column w-full">
+      <label class="mr-2 label-text normal-text"
+        >{{ label[1] | translate }}
+        <span *ngIf="true" class="p-error">*</span>
+      </label>
+      <textarea
+        rows="12"
+        class="w-full p-2"
+        pInputTextarea
+        [placeholder]="(placeholder[1] | translate) || ' '"
+        [(ngModel)]="prompt"
+        (ngModelChange)="onChangePayload()"
+      ></textarea>
+    </div>
+    <div class="mt-2 flex w-full justify-content-end gap-2">
+      <button pButton pRipple class="p-button-success" (click)="generateSample()" [disabled]="!(domain && prompt)">
+        {{ 'GENERATE_SAMPLE' | translate }}
+      </button>
+    </div>
+
+    <!-- <div class="flex flex-column w-full" *ngIf="attributes.length > 0">
+            <label class="mr-2 label-text normal-text">No. of Records
+              <span class="p-error">*</span></label>
+            <input class="w-full" pInputText [type]="'number'" min="1" [(ngModel)]="noOfRecords" 
+            (ngModelChange)="onChangePayload()"/>
+        </div> -->
+  </div>
+  <!-- <div class="grid-table">
+        <button pButton pRipple class="p-button-success" (click)="addNew()">{{'ADD_NEW'|translate}}</button>
+        <div class="flex flex-column w-full" *ngIf="attributes.length>0">
+            <p-table [value]="attributes" dataKey="id" editMode="row" [tableStyle]="{'min-width': '50rem'}">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th style="width:5%">Id</th>
+                        <th style="width:20%">Attribute</th>
+                        <th style="width:20%">Value</th>
+                        <th style="width:50%">Description</th>
+                        <th style="width:2.5%"></th>
+                        <th style="width:2.5%"></th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-attribute let-editing="editing" let-ri="rowIndex">
+                    <tr [pEditableRow]="attribute">
+                        <td> {{ ri+1 }} </td>
+                        <td>
+                            <p-cellEditor>
+                                <ng-template pTemplate="input">
+                                    <input pInputText type="text" placeholder='Attribute' [(ngModel)]="attribute.attribute"/>
+                                </ng-template>
+                                <ng-template pTemplate="output">
+                                    {{ attribute.attribute }}
+                                </ng-template>
+                            </p-cellEditor>
+                        </td>
+                        <td>
+                            <p-cellEditor>
+                                <ng-template pTemplate="input">
+                                    <input pInputText placeholder='Value' [(ngModel)]="attribute.value" />
+                                </ng-template>
+                                <ng-template pTemplate="output">
+                                    {{ attribute.value }}
+                                </ng-template>
+                            </p-cellEditor>
+                        </td>
+                        <td>
+                            <p-cellEditor>
+                                <ng-template pTemplate="input">
+                                    <input pInputText class="w-full" type="text" placeholder='Description' [(ngModel)]="attribute.description" />
+                                </ng-template>
+                                <ng-template pTemplate="output">
+                                    {{ attribute.description }}
+                                </ng-template>
+                            </p-cellEditor>
+                        </td>
+                        <td>
+                            <div class="flex align-items-center justify-content-center gap-2">
+                                <button 
+                                *ngIf="!editing" pButton pRipple type="button" 
+                                pButtonOutlined pInitEditableRow icon="pi pi-pencil" 
+                                (click)="onRowEditInit(attribute, ri)" 
+                                class="p-2 p-button-text"></button>
+                                <button *ngIf="editing" pButton pRipple type="button" 
+                                pSaveEditableRow icon="pi pi-check" 
+                                (click)="onRowEditSave(attribute, ri)"  
+                                class="p-button-rounded p-button-text p-button-success mr-2"></button>
+                                <button *ngIf="editing" pButton pRipple type="button" 
+                                pCancelEditableRow icon="pi pi-times" 
+                                (click)="onRowEditCancel(attribute, ri)" 
+                                class="p-button-rounded p-button-text p-button-danger"></button>
+                            </div>
+                        </td>
+                        <td> 
+                            <button 
+                                pButton pRipple icon="pi pi-trash" pButtonOutlined
+                                class="p-button-rounded p-button-text p-button-danger"
+                                (click)="deleteSelectedAttribute(ri)">
+                            </button> 
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    </div> -->
+</div>

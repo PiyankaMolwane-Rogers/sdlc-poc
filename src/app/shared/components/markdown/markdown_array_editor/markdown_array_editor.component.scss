@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+.markdown-container {
+  background: #eee;
+  padding: 1rem 0.5rem;
+}
+.wh100 {
+  width: 95vw;
+  height: 70vh;
+}
+.left-panel {
+  width: 44%;
+  float: left;
+}
+.right-panel {
+  width: 55%;
+  float: right;
+  height: 70vh;
+  overflow-y: auto;
+}
+.h60 {
+  height: 50vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.h75 {
+  height: 63vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+:host ::ng-deep .btn-group {
+  display: inline-block !important;
+}
+:host ::ng-deep .p-inputtextarea {
+  height: 15vh;
+}

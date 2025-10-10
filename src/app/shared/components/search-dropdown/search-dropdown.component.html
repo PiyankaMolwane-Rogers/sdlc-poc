@@ -1,0 +1,17 @@
+<div class="flex flex-column w-full">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <p-dropdown
+    [(ngModel)]="selectedItem"
+    name="label"
+    [options]="filteredValues"
+    [optionLabel]="'code'"
+    [optionValue]="'value'"
+    [filter]="true"
+    [filterBy]="'code'"
+    (ngModelChange)="onChangeFn($event)"
+  >
+  </p-dropdown>
+</div>

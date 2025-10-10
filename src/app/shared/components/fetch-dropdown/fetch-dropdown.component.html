@@ -1,0 +1,21 @@
+<div class="flex flex-column w-full">
+  <label class="mr-2 label-text normal-text"
+    >{{ item.label | translate }}
+    <span *ngIf="item.is_required" class="p-error">*</span>
+  </label>
+  <div class="flex flex-column">
+    <!-- default placeholder needs to be extra space, 
+    otherwise it shows first option as selected -->
+    <p-dropdown
+      class="w-full"
+      styleClass="dd-style"
+      [options]="options"
+      optionLabel="name"
+      optionValue="name"
+      [placeholder]="(item.placeholder | translate) || ' '"
+      [(ngModel)]="selectedOption"
+      (ngModelChange)="onSelectionChange(selectedOption)"
+    >
+    </p-dropdown>
+  </div>
+</div>

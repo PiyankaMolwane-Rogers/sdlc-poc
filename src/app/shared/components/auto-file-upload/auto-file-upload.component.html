@@ -1,0 +1,21 @@
+<app-file-upload
+  [label]="item.label"
+  [multiple]="true"
+  [placeholder]="(item.placeholder | translate) || ''"
+  [required]="item.is_required"
+  (change)="onFileSelect($event, item)"
+  [accept]="item.value"
+></app-file-upload>
+<div class="upload-list mt-1">
+  <!-- <span>Files:</span> -->
+  <!-- <p-divider></p-divider> -->
+  <ul>
+    <li
+      *ngFor="let file of uploadedFiles"
+      class="overflow-hidden white-space-nowrap text-overflow-ellipsis normal-text"
+    >
+      <span> <i class="pi pi-file file-icon"></i></span>&nbsp;
+      {{ file }}
+    </li>
+  </ul>
+</div>

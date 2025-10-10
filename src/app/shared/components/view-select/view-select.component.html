@@ -1,0 +1,37 @@
+<div class="flex flex-column w-full">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <!-- default placeholder needs to be extra space, 
+          otherwise it shows first option as selected -->
+  <p-dropdown
+    class="w-full"
+    [(ngModel)]="selectedItem"
+    (ngModelChange)="onChangeFn(this.selectedItem?.value)"
+    styleClass="dd-style"
+    [options]="options"
+    optionLabel="label"
+    [placeholder]="placeholder"
+  >
+    <ng-template let-item pTemplate="selectedItem">
+      {{ item.label }}
+    </ng-template>
+    <ng-template let-item pTemplate="item"> {{ item.label }} </ng-template>
+  </p-dropdown>
+  <div class="flex flex-column w-full mt-2">
+    <!-- <p-panel [showHeader]="false">
+            <div class="mx-2 flex justify-content-between overflow-x-auto paragraph">
+                <p class="format-text">  {{ selectedItem?.content ?? '' }}</p>
+            </div>
+        </p-panel> -->
+    <p-card
+      [style]="{ width: '100%', overflow: 'auto' }"
+      *ngIf="selectedItem?.label && selectedItem?.content && selectedItem?.content.length > 0"
+    >
+      <p class="m-0 card-textview">
+        {{ selectedItem?.content ?? '' }}
+      </p>
+    </p-card>
+  </div>
+</div>

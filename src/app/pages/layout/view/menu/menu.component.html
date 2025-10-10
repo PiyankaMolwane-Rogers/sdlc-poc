@@ -1,0 +1,8 @@
+<p-tabView (onChange)="onTabChange($event)" [(activeIndex)]="selectedIndex" [scrollable]="true">
+  <p-tabPanel
+    [header]="item.ui_name | translate"
+    *ngFor="let item of menuItems; let i = index"
+    [selected]="i === selectedIndex"
+  >
+  </p-tabPanel>
+</p-tabView>

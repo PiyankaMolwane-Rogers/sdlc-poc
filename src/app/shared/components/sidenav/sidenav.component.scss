@@ -1,0 +1,67 @@
+.bar {
+  background-color: #fff;
+  height: 100vh;
+  color: #222;
+}
+
+.sidebar {
+  width: 200px;
+  transition: width 0.3s;
+  overflow: hidden;
+}
+
+.minimized {
+  width: 60px !important;
+}
+
+.toggle-btn {
+  background-color: #444;
+  color: white;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  font-size: 18px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  height: 70px;
+}
+.menu-item:hover {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  height: 70px;
+  background-color: #f8f8f8;
+}
+.menu-item.selected {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  height: 70px;
+  background-color: #f8f8f8;
+  border-radius: 5px;
+  font-weight: 500;
+}
+.menu-item .icon {
+  font-size: 24px;
+  margin-right: 10px;
+}
+
+.menu-item .text {
+  display: inline-block;
+  transition: opacity 0.3s;
+  padding-left: 10px;
+}
+
+.sidebar.minimized .text {
+  opacity: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}

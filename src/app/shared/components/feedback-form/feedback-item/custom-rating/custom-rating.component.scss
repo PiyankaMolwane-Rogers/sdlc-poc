@@ -1,0 +1,17 @@
+.custom-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-rating i {
+  font-size: 24px; /* Adjust the size as needed */
+  color: grey;
+  margin-bottom: 15%;
+  cursor: pointer;
+}
+
+.custom-rating .pi-thumbs-up-fill.thumbs-up-active,
+.custom-rating .pi-thumbs-down-fill.thumbs-down-active {
+  color: #9fa8da;
+}

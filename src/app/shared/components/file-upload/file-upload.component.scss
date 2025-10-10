@@ -1,0 +1,22 @@
+.file-upload {
+  display: none;
+}
+
+.error-message {
+  font-size: 0.85rem;
+  color: red;
+}
+
+.tm-file-label {
+  margin-bottom: 5px !important;
+}
+
+.tm-file {
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep .p-button.p-button-icon-only.p-button-rounded {
+  height: 2rem;
+  width: 2rem;
+}

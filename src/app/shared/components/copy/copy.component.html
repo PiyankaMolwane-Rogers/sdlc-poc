@@ -1,0 +1,12 @@
+<div>
+  <button
+    pButton
+    pRipple
+    *ngIf="!isCopied"
+    type="button"
+    icon="pi pi-copy"
+    class="p-button-rounded p-button-text"
+    (click)="copied(value)"
+  ></button>
+  <p *ngIf="isCopied" class="copy-text text-primary">&nbsp;{{ 'COPIED' | translate }}</p>
+</div>

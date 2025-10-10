@@ -1,0 +1,54 @@
+<ng-container *ngIf="result && result.length > 0; else nodata">
+  <form [formGroup]="storiesForm">
+    <p-table
+      [columns]="headers"
+      [value]="result"
+      [(selection)]="selectedItems"
+      (onRowSelect)="handleSelectionChange($event, true)"
+      (onRowUnselect)="handleSelectionChange($event, false)"
+      [scrollable]="true"
+      [scrollHeight]="scrollHeight"
+    >
+      <ng-template pTemplate="header" let-columns>
+        <tr>
+          <th></th>
+          <th *ngFor="let col of columns">
+            {{ col.header | titlecase }}
+          </th>
+          <th>Context</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-rowData let-columns="columns" let-rowIndex="rowIndex">
+        <tr [formGroup]="rows.at(rowIndex)">
+          <td>
+            <p-tableCheckbox [value]="rowData"></p-tableCheckbox>
+          </td>
+          <td *ngFor="let col of columns">
+            <markdown [data]="rowData[col.field] | stringify" class="cell-content"></markdown>
+          </td>
+          <td>
+            <textarea pInputTextarea formControlName="context" rows="3" cols="40"></textarea>
+            <div *ngIf="rows.at(rowIndex).get('context')?.invalid">
+              <small class="p-error">{{ 'INP_REQUIRED' | translate }}</small>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </form>
+</ng-container>
+<ng-template #nodata>
+  <p class="text-center">{{ 'NO_DATA_FOUND' | translate }}</p>
+</ng-template>
+<div class="flex justify-content-end gap-2 mt-1">
+  <button pButton [label]="'CANCEL' | translate" severity="secondary" (click)="closeDialog()"></button>
+  <button
+    pButton
+    (click)="formSubmit()"
+    [disabled]="!storiesForm.valid"
+    type="submit"
+    [disabled]="selectedItems.length <= 0 || storiesForm.invalid"
+  >
+    {{ 'SAVE_SELECTION' | translate }}
+  </button>
+</div>

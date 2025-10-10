@@ -1,0 +1,144 @@
+:host {
+  display: block;
+}
+
+:host ::ng-deep .p-fieldset {
+  margin: 2%;
+
+  .p-fieldset-legend {
+    border: 1px solid #eee !important;
+    border-radius: 25px;
+    padding: 2px;
+
+    a {
+      border-radius: 25px;
+    }
+
+    a:focus {
+      border-radius: 25px;
+    }
+  }
+}
+
+:host ::ng-deep markdown {
+  font-size: 0.85rem !important;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  white-space: normal;
+}
+
+:host ::ng-deep .p-fieldset .p-fieldset-toggleable .p-fieldset-legend a {
+  padding: 0.3rem !important;
+
+}
+
+:host ::ng-deep .p-fieldset .p-fieldset-content {
+  margin: 0.05rem !important;
+  padding: 0.05rem !important;
+}
+
+:host ::ng-deep markdown p {
+  margin: 0.5rem 0;
+  padding: 2px;
+}
+
+:host ::ng-deep fieldset {
+  padding-inline-start: 0.4em;
+  padding-inline-end: 0.4em;
+  padding-block-start: 0.1em;
+  padding-block-end: 0.2em;
+}
+:host ::ng-deep pre{
+  background-color: black;
+  color: white;
+  padding: 3px;
+}
+.placeholder{padding-left:30px;}
+.dot-elastic {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  top:10px;
+  left:15px;
+  border-radius: 5px;
+  background-color: #000;
+  color: #000;
+  animation: dot-elastic 1s infinite linear;
+}
+.dot-elastic::before, .dot-elastic::after {
+  content: "";
+  display: inline-block;
+  position: absolute;
+  top: 0;
+}
+.dot-elastic::before {
+  left: -15px;
+  width: 5px;
+  height: 5px;
+  border-radius: 5px;
+  background-color: #000;
+  color: #000;
+  animation: dot-elastic-before 1s infinite linear;
+}
+.dot-elastic::after {
+  left: 15px;
+  width: 5px;
+  height: 5px;
+  border-radius: 5px;
+  background-color: #000;
+  color: #000;
+  animation: dot-elastic-after 1s infinite linear;
+}
+
+@keyframes dot-elastic-before {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1, 1.5);
+  }
+  50% {
+    transform: scale(1, 0.67);
+  }
+  75% {
+    transform: scale(1, 1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes dot-elastic {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1, 1.5);
+  }
+  75% {
+    transform: scale(1, 1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes dot-elastic-after {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1, 0.67);
+  }
+  75% {
+    transform: scale(1, 1.5);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}

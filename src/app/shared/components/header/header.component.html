@@ -1,0 +1,67 @@
+<!-- <p-panel [showHeader]="false" styleClass="border-noround"> -->
+<div class="top-header">
+  <div class="flex align-items-center gap-4">
+    <p-button icon="pi pi-bars" styleClass="p-button-rounded p-button-text" (onClick)="toggleSidebar()" />
+    <!-- <a [routerLink]="['/']"><img [src]="appLogo" alt="logo" class="w-7rem" />
+    </a> -->
+    <!-- <p></p>
+    <a  *ngIf="ishome" [routerLink]="['/']"><img [src]="appLogo" alt="logo" class="w-7rem" /> </a> -->
+
+    <p *ngIf="!ishome" class="m-0 header-title">{{ navName | translate }}</p>
+  </div>
+  <!-- <p class="m-0 header-title">{{ nav.ui_name | translate }}</p>  -->
+
+  <div class="flex align-items-end gap-2">
+    <!-- <button pButton title="LLM Comparison" icon="pi pi-table" class="p-button-sm p-button-text"
+      routerLink="/llm-comparison"></button> -->
+    <!-- <button pButton title="Switch Theme" [icon]="themeVal === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
+        class="p-button-sm p-button-text" (click)="changeTheme()"></button> -->
+    <ng-template ngFor let-item [ngForOf]="headerOptions" let-i="index">
+      <div [ngSwitch]="item.type">
+        <ng-container *ngSwitchCase="'url_redirect'">
+          <button
+            pButton
+            [title]="item.title"
+            [icon]="item.icon"
+            class="p-button-sm p-button-text"
+            (click)="goTo(item.type, item.value, item.isTheme)"
+          >
+            {{ item.label }}
+          </button>
+        </ng-container>
+        <ng-container *ngSwitchCase="'button'">
+          <button
+            pButton
+            [title]="item.title"
+            [icon]="item.icon"
+            class="p-button-sm p-button-text"
+            (click)="goTo(item.routing_type, item.url, item.isTheme)"
+          ></button>
+        </ng-container>
+        <ng-container *ngSwitchCase="'dropdown'">
+          <p-dropdown
+            class="w-full"
+            styleClass="dd-style"
+            [options]="item.value"
+            [optionLabel]="'code'"
+            [optionValue]="'value'"
+            [(ngModel)]="selectedModel"
+            (onChange)="onModelChange($event.value)"
+          ></p-dropdown>
+        </ng-container>
+      </div>
+    </ng-template>
+    <button
+      pButton
+      title="video Recording"
+      icon="pi pi-video"
+      class="p-button-sm p-button-text"
+      (click)="url_redirect(video)"
+      *ngIf="video"
+    ></button>
+    <!-- <p-avatar label="U" styleClass="p-avatar-sm p-mr-2 bg-primary text-primary cursor-pointer"></p-avatar> -->
+
+    <div class="ribbon">{{ stage | uppercase }}</div>
+  </div>
+  <!-- </p-panel> -->
+</div>

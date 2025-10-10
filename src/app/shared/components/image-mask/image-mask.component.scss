@@ -1,0 +1,19 @@
+.mask-container {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wrapper {
+  position: relative;
+  // width: auto;
+  // max-width: 500px;
+  // max-height: 500px;
+  // height: auto;
+}
+
+.wrapper .canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

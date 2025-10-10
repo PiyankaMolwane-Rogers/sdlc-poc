@@ -1,0 +1,20 @@
+<p-carousel [value]="annotatedTexts" [numVisible]="1" [numScroll]="1" [circular]="false" [showIndicators]="false">
+  <ng-template pTemplate="item" let-annotatedText>
+    <div class="text paragraph">
+      <ng-container *ngFor="let segment of annotatedText">
+        <ng-container *ngIf="segment.entity_type">
+          <span class="inline-flex flex-column">
+            <span [ngClass]="'back-' + entityColorMap[segment.entity_type]">{{ segment.text }}</span>
+            <!-- <span [class]="'bt-' + entityColorMap[segment.entity_type]" ></span> -->
+            <!-- <span [attr.data-after-content]="segment.entity_type" [attr.color-text]="'blue'" 
+        class="text2">{{ segment.text }}</span> -->
+            <span [class]="'back-' + entityColorMap[segment.entity_type]" class="entity">
+              {{ segment.entity_type }}</span
+            >
+          </span>
+        </ng-container>
+        <span *ngIf="!segment.entity_type"> {{ segment.text }}</span>
+      </ng-container>
+    </div>
+  </ng-template>
+</p-carousel>

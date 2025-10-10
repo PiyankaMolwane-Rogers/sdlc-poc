@@ -1,0 +1,10 @@
+<div class="flex w-full" [class]="orientation">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <div *ngFor="let val of value" class="check">
+    <p-radioButton [value]="val" [(ngModel)]="checked" (ngModelChange)="onChangeFn(this.checked)"> </p-radioButton
+    >&nbsp;{{ val }} &nbsp;&nbsp;
+  </div>
+</div>

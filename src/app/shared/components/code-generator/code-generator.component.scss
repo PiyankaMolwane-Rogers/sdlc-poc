@@ -1,0 +1,22 @@
+.button-container {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.p-button {
+  //   flex: 1;
+
+  min-width: 100px;
+  margin: 10px;
+}
+.refresh {
+  color: #140f0f;
+  border-color: transparent;
+  background-color: #f4f4f4;
+  // margin-left: auto;
+  // margin-left: 0;
+  float: left;
+  padding: 6px;
+}

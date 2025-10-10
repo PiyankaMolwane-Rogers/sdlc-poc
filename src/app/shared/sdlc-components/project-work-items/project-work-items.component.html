@@ -1,0 +1,34 @@
+<div class="grid align-items-end">
+  <app-fetch-dropdown
+    class="col-7"
+    [item]="dropdownItem"
+    optionsKey="project_list"
+    (onSelection)="selectedOption = $event"
+  ></app-fetch-dropdown>
+  <p-button
+    class="col-5"
+    [label]="'FETCH_' + item.label | translate"
+    (click)="getTableData(selectedOption)"
+    [disabled]="!selectedOption"
+  ></p-button>
+</div>
+<div class="mt-2 label-text normal-text" *ngIf="item.value">
+  <ng-container *ngIf="!tableWithTextArea; else storyRefinement">
+    <label>{{ 'SELECT_' + item.label | translate }}</label>
+    <span *ngIf="item.is_required" class="p-error"> *</span>
+    <app-selectable-table
+      [item]="item"
+      (selectionChange)="this.setSelectedItems($event)"
+      [scrollHeight]="tableHeight"
+    ></app-selectable-table>
+  </ng-container>
+  <ng-template #storyRefinement>
+    <p-dialog [header]="'SELECT_' + item.label | translate" [(visible)]="visible" [style]="{ 'max-width': '97vw' }">
+      <app-story-refinement
+        [item]="item"
+        (selectionChange)="this.setSelectedItems($event)"
+        (hideDialog)="closeDialog()"
+      ></app-story-refinement>
+    </p-dialog>
+  </ng-template>
+</div>

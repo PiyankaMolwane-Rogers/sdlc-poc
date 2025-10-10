@@ -1,0 +1,68 @@
+<div class="main table-card">
+  <div class="flex align-items-center justify-content-between pb-2">
+    <label class="">{{ 'LLM_COMPARISON' | translate }}</label>
+  </div>
+  <div class="flex">
+    <p-dropdown
+      class="block w-max"
+      [options]="taskoptions"
+      [placeholder]="placeholder"
+      [(ngModel)]="task"
+      (ngModelChange)="taskOptionChange()"
+    ></p-dropdown>
+    <p-dropdown
+      class="block w-max"
+      [options]="m1options"
+      [placeholder]="'MODEL1' | translate"
+      [(ngModel)]="model1"
+      (ngModelChange)="m1Change()"
+    ></p-dropdown>
+    <p-dropdown
+      class="block w-max"
+      [options]="m2options"
+      [placeholder]="'MODEL2' | translate"
+      [(ngModel)]="model2"
+      (ngModelChange)="m2Change()"
+    ></p-dropdown>
+  </div>
+  <div *ngIf="isData">
+    <p-table
+      #dt1
+      [rows]="10"
+      [showCurrentPageReport]="true"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      [paginator]="showPaginator()"
+      [value]="rows"
+      [scrollable]="true"
+      styleClass="p-datatable-striped p-datatable-gridlines  p-rounded"
+      [tableStyle]="{ 'min-width': '50rem' }"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th *ngFor="let col of columns" [pSortableColumn]="col">
+            {{ col | translate }}
+            <p-sortIcon [field]="col"></p-sortIcon>
+          </th>
+        </tr>
+        <!-- <tr>
+                    <th *ngFor="let col of columns">
+                        <p-columnFilter *ngIf="filterColumns.includes(col);else elseBlock" type="text" field="{{ col }}"></p-columnFilter>
+                        <ng-template #elseBlock></ng-template>
+                      </th>
+                </tr> -->
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td *ngFor="let col of columns">{{ row[col] | translate }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- <div class="card flex">
+    <div class="col-3">
+        <app-multiselect-model name="city" [placeholder]="'Select City'" [settings]="dropdownSettings"
+            [data]="cities"></app-multiselect-model>
+    </div>
+</div> -->

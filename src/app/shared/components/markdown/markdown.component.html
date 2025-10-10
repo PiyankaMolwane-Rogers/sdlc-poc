@@ -1,0 +1,69 @@
+<div style="margin: 20px">
+  <div style="display: flex; margin-bottom: 2px" *ngIf="(svgsByType | json) != '{}'">
+    <div *ngFor="let rec of svgsByType | keyvalue" style="margin-left: 2px">
+      <p-button icon="pi pi-external-link" [label]="rec.key | titlecase" (click)="toggleGallery(rec.key)"> </p-button>
+      <p-dialog [(visible)]="this.galleryVisibility[rec.key]">
+        <p-carousel
+          *ngIf="rec.value.length > 0"
+          [value]="rec.value"
+          [numVisible]="1"
+          [numScroll]="1"
+          [circular]="false"
+          [showIndicators]="true"
+        >
+          <ng-template pTemplate="item" let-item>
+            <img [src]="item.img" class="chart-img" *ngIf="item.flag" />
+            <div class="warning-box" *ngIf="!item.flag">
+              <p>
+                There is an error in your Mermaid diagram syntax. Please check your code for any mistakes and try again.
+              </p>
+            </div>
+          </ng-template>
+        </p-carousel>
+      </p-dialog>
+    </div>
+  </div>
+  <p-dialog [(visible)]="isEdit" [style]="{ width: '100vw', height: '100vh' }" [maximizable]="true">
+    <div class="wh100">
+      <div class="left-panel">
+        <h3>Editor</h3>
+        <md-editor
+          name="Content"
+          (onEditorLoaded)="onEditorLoaded($event)"
+          [preRender]="preRender"
+          [postRender]="postRender"
+          (onPreviewDomChanged)="onPreviewDomChanged($event)"
+          [(ngModel)]="editContent"
+          [mode]="'editor'"
+          [options]="options"
+          required
+          maxlength="-1"
+          height="65vh"
+          *ngIf="isEdit"
+        >
+        </md-editor>
+        <p-button icon="pi pi-save" label="Save" (click)="saveMarkdown()"></p-button>
+      </div>
+      <div class="right-panel">
+        <h3>Live Preview</h3>
+        <div class="h75">
+          <markdown mermaid [data]="editContent" [mermaidOptions]="mermaidOptions" *ngIf="isEdit"></markdown>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+  <div class="h75">
+    <div class="h60" *ngIf="content">
+      <markdown [data]="content" mermaid [mermaidOptions]="mermaidOptions"> </markdown>
+    </div>
+    <div class="well well-sm">
+      <p-button
+        [icon]="isEdit ? 'pi pi-save' : 'pi pi-pencil'"
+        (click)="changeMode()"
+        [label]="isEdit ? 'Save' : 'Edit'"
+      ></p-button>
+      &nbsp;&nbsp;
+      <p-button icon="pi pi-download" label="Download" [disabled]="isEdit" (click)="downloadMarkdown()"></p-button>
+    </div>
+  </div>
+</div>

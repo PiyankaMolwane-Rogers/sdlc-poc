@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Electrolize&display=swap');
+
+:host ::ng-deep .p-panel .p-panel-content {
+  padding: 0;
+  // background-color: inherit;
+  // background-color: rgba(20, 223, 47, 0.719);
+}
+:host ::ng-deep .p-dropdown {
+  width: 100%;
+}
+
+:host ::ng-deep .p-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  width: auto;
+  // min-width: 85%;
+  // max-width: 100%;
+  // aspect-ratio: 16 / 9;
+  // max-height: 350px;
+}
+
+.label-text {
+  font-size: 0.82rem;
+}

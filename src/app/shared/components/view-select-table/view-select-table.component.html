@@ -1,0 +1,44 @@
+<div class="flex flex-column w-full">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <!-- default placeholder needs to be extra space, 
+          otherwise it shows first option as selected -->
+  <p-dropdown
+    class="w-full"
+    [(ngModel)]="selectedItem"
+    (ngModelChange)="onChangeFn(this.selectedItem?.value)"
+    styleClass="dd-style"
+    [options]="options"
+    optionLabel="label"
+    [placeholder]="placeholder"
+  >
+    <ng-template let-item pTemplate="selectedItem">
+      {{ item.label }}
+    </ng-template>
+    <ng-template let-item pTemplate="item"> {{ item.label }} </ng-template>
+  </p-dropdown>
+  <div
+    class="flex flex-column w-full mt-2 text-data"
+    *ngIf="selectedItem?.label && selectedItem?.content && selectedItem?.content.length > 0"
+  >
+    <div>
+      <div *ngFor="let table of selectedItem.content">
+        <span>{{ table.tablename }}</span>
+        <table class="tabledata">
+          <tr class="normal-text">
+            <th *ngFor="let header of table.table_data[0] | keyvalue: originalOrder">
+              {{ header.key }}
+            </th>
+          </tr>
+          <tr class="normal-text" *ngFor="let row of table.table_data">
+            <td *ngFor="let column of row | keyvalue: originalOrder">
+              {{ column.value }}
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+<div class="conditional-dropdown">
+  <p-dropdown
+    [options]="options"
+    [(ngModel)]="selectedName"
+    (ngModelChange)="onChange(selectedName)"
+    (onClick)="onTouch()"
+  ></p-dropdown>
+</div>

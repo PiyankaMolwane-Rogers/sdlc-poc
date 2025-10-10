@@ -1,0 +1,17 @@
+<div class="flex w-full" [class]="orientation">
+  <label class="mr-2 label-text normal-text"
+    >{{ label | translate }}
+    <span *ngIf="required" class="p-error">*</span>
+  </label>
+  <div *ngFor="let category of value" class="field-checkbox">
+    <p-checkbox
+      name="group"
+      [value]="category.key"
+      [(ngModel)]="checked"
+      [inputId]="category.key"
+      (ngModelChange)="handleChange()"
+    ></p-checkbox>
+    <label [for]="category.key">{{ category.name }}</label
+    >&nbsp;&nbsp;&nbsp;
+  </div>
+</div>

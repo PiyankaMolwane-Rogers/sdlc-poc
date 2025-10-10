@@ -1,0 +1,22 @@
+name: Build Docker Image
+
+on:
+  push:
+    branches: [ main, master, Rogers_sdlc_ui ]
+    tags: [ 'v*' ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Build Docker Image
+        run: docker build -t sdlc-ui:${{ github.sha }} .
+        
+      - name: Test Image
+        run: |
+          docker run -d -p 8080:80 --name test-ui sdlc-ui:${{ github.sha }}
+          sleep 10
+          curl -f http://localhost:8080 || exit 1
+          docker stop test-ui

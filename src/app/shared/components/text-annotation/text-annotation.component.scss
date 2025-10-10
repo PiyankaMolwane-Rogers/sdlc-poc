@@ -1,0 +1,66 @@
+.paragraph {
+  white-space: pre-wrap;
+  max-height: 300px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  margin-left: 3px;
+}
+.entity {
+  width: fit-content;
+  font-size: 8px;
+  padding-right: 5px;
+  font-weight: 900;
+  padding-bottom: 2px;
+}
+.bt-purple {
+  border-top: 3px solid var(--purple-400);
+}
+.back-purple {
+  background-color: var(--purple-400);
+}
+.bt-orange {
+  border-top: 3px solid var(--orange-400);
+}
+.back-orange {
+  background-color: var(--orange-400);
+}
+.bt-red {
+  border-top: 3px solid var(--red-400);
+}
+.back-red {
+  background-color: var(--red-400);
+}
+.bt-green {
+  border-top: 3px solid var(--green-400);
+}
+.back-green {
+  background-color: var(--green-400);
+}
+.bt-blue {
+  border-top: 3px solid var(--blue-400);
+}
+.back-blue {
+  background-color: var(--blue-400);
+}
+.bt-brown {
+  border-top: 3px solid var(--brown-400);
+}
+.back-brown {
+  background-color: var(--brown-400);
+}
+.paragraph::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.paragraph::-webkit-scrollbar-thumb {
+  background-color: darkgrey !important;
+  border-radius: 10px;
+}
+:host ::ng-deep .p-carousel .p-carousel-content ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+:host ::ng-deep .p-carousel-item {
+  min-width: 0;
+}

@@ -1,0 +1,8 @@
+<div class="image-container mt-2">
+  <ng-container *ngIf="imageSrc.length > 0">
+    <p-image [src]="imageSrc" alt="Image"> </p-image>
+  </ng-container>
+  <ng-container *ngIf="isLoading">
+    <label class="normal-text">{{ 'Loading...' | translate }}</label>
+  </ng-container>
+</div>

@@ -1,0 +1,27 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Force binary files to be binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+# Force text files to be text
+*.ts text
+*.js text
+*.html text
+*.css text
+*.scss text
+*.json text
+*.md text
+*.yml text
+*.yaml text
+
+# ISG Compliance - Ensure consistent line endings
+*.ts eol=lf
+*.js eol=lf
+*.html eol=lf
+*.scss eol=lf

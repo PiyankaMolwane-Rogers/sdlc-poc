@@ -1,0 +1,24 @@
+<div class="view">
+  <app-header></app-header>
+  <app-menu [menuItems]="menuItems" [selectedIndex]="selectedIndex"></app-menu>
+  <div class="grid">
+    <div class="grid-item-left" [class]="'col-' + inputSectionWidth">
+      <app-gen-ai-input
+        *ngIf="!isLoading"
+        [inputItems]="inputItems"
+        [dataGenRequestId]="dataGenRequestId"
+        [helpURL]="helpURL"
+        (buttonClick)="onButtonClick($event)"
+      ></app-gen-ai-input>
+    </div>
+    <div class="grid-item-right" [class]="'col-' + outputSectionWidth">
+      <app-gen-ai-output
+        [outputItems]="outputItems"
+        [inputItems]="inputItems"
+        [requestId]="requestId"
+        [finalError]="finalError"
+        *ngIf="showOutput"
+      ></app-gen-ai-output>
+    </div>
+  </div>
+</div>

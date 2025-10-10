@@ -1,0 +1,23 @@
+{
+  "NODE_API_PATH": "/api/",
+  "NODE_STATIC_URL": "http://localhost:5000/static",
+  "NODE_BASE_URL": "http://localhost:5000",
+  "ML_API_URL": "http://localhost:5005/ml/",
+  "DISABLE_KEYCLOAK": true,
+  "KEYCLOAK_API_URL": "https://tim-tm-gigs-alb-dev.aisolutions.link/",
+  "KEYCLOAK_REDIRECT_URL": "https://internal-k8s-mgmtaisdlc-30f54cf5c0-499605303.ap-south-1.elb.amazonaws.com/",
+  "KEYCLOAK_REALM": "sdlc-dev",
+  "KEYCLOAK_CLIENT_ID": "techm-dev",
+  "KEYCLOAK_SSO_REDIRECT_URI": "https://tim-tm-gigs-alb-dev.aisolutions.link/realms/sdlc-dev/broker/saml/endpoint",
+  "PRODUCTION": true,
+  "STAGE": "dev",
+  "ISG_ORGANIZATION_UNIT": "ISG",
+  "ISG_BUSINESS_UNIT": "Tech Mahindra ISG",
+  "ISG_COMPLIANCE_LEVEL": "enterprise",
+  "ISG_AUDITING_ENABLED": false,
+  "ISG_SECURITY_HEADERS": false,
+  "ISG_DATA_RETENTION_DAYS": 90,
+  "ISG_ERROR_TRACKING": false,
+  "SKIP_TENANT_INIT": false,
+  "DEFAULT_TENANT_URL": "sdlc-gen-ai.techm.com"
+}

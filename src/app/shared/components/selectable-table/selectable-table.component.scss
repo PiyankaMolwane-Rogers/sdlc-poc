@@ -1,0 +1,15 @@
+:host ::ng-deep .p-datatable .p-datatable-tbody tr td {
+  font-size: 13px;
+}
+:host ::ng-deep .p-checkbox .p-checkbox-box {
+  height: 16px;
+  width: 16px;
+}
+
+.cell-content {
+  display: block;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  max-width: 570px;
+}

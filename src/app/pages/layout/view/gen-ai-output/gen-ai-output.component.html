@@ -1,0 +1,148 @@
+<div style="cursor: none" *ngIf="outputItems.length > 0">
+  <iframe [src]="src" name="iframe_a" height="980px" width="100%" title="Iframe" *ngIf="src"> </iframe>
+</div>
+<!-- <div class="output-section" > -->
+<div class="border-full card">
+  <ng-container *ngIf="outputItems.length > 0; else errorBlock">
+    <div *ngFor="let row of outputItems" [ngClass]="{ overlayText: src }">
+      <div class="grid">
+        <div *ngFor="let item of row.items" [ngSwitch]="item.display_type" [class]="'col-' + item.col_span">
+          <ng-container *ngSwitchCase="'view label'">
+            <div class="mx-2 flex justify-content-between">
+              <span class="text-sm normal-text">{{ item.label | translate }}</span>
+              <app-copy [value]="item.value"></app-copy>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'paragraph'">
+            <div class="flex flex-column w-full col-11" *ngIf="item.datatype !== 'iframe'">
+              <label class="align-items-start label-text normal-text">{{ item.label | translate }}</label>
+              <p-panel [showHeader]="false">
+                <p class="format-text" *ngIf="item.model_selected">
+                  {{ item.model_selected }}
+                </p>
+                <div class="mx-2 flex justify-content-between overflow-x-auto paragraph">
+                  <p class="format-text">{{ item.value }}</p>
+                  <app-copy [value]="item.value"></app-copy>
+                </div>
+              </p-panel>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'display image'">
+            <div class="flex flex-column w-full">
+              <label class="align-items-start label-text normal-text">{{ item.label | translate }}</label>
+              <div class="image-container">
+                <ng-container *ngIf="item.value?.length > 0; else noResult">
+                  <p-image [src]="assetURL + item.value" alt="Image"></p-image>
+                </ng-container>
+                <ng-template #noResult>
+                  <p class="normal-text">{{ 'NO_RESULTS' | translate }}</p>
+                </ng-template>
+              </div>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'carousal'">
+            <app-carousel [item]="item"></app-carousel>
+          </ng-container>
+          <ng-container *ngSwitchCase="'download carousal'">
+            <app-carousel [item]="item" [canDownload]="true"></app-carousel>
+          </ng-container>
+          <ng-container *ngSwitchCase="'download'">
+            <app-download [item]="item"></app-download>
+          </ng-container>
+          <ng-container *ngSwitchCase="'downloadfile'">
+            <app-downloadfile [item]="item"></app-downloadfile>
+          </ng-container>
+          <ng-container *ngSwitchCase="'button'">
+            <p-button [label]="item.label | translate" (click)="onClick(item)"></p-button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'video'">
+            <label class="align-items-start label-text normal-text">{{ item.label | translate }}</label>
+            <video class="video-player" controls>
+              <source [src]="assetURL + item.value" type="video/mp4" />
+              <source [src]="assetURL + item.value" type="video/webM" />
+            </video>
+          </ng-container>
+          <ng-container *ngSwitchCase="'audio'">
+            <label class="align-items-start label-text normal-text">{{ item.label | translate }}</label>
+            <audio controls>
+              <source [src]="assetURL + item.value" type="audio/wav" />
+            </audio>
+          </ng-container>
+          <ng-container *ngSwitchCase="'text annotation'">
+            <div class="flex flex-column w-full">
+              <label class="align-items-start normal-text">{{ item.label | translate }}</label>
+              <app-text-annotation [value]="item.value"></app-text-annotation>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'chat'">
+            <div class="flex flex-column w-full">
+              <label class="align-items-start normal-text">{{ item.label | translate }}</label>
+              <app-chat [value]="item.value"></app-chat>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'view_label'">
+            <label class="text-sm normal-text">{{ item.value | translate }}</label>
+          </ng-container>
+          <ng-container *ngSwitchCase="'table'">
+            <div class="flex flex-column w-full overflow-x-auto">
+              <label class="align-items-start normal-text">{{ item.label | translate }}</label>
+              <p class="format-text" *ngIf="item.model_selected">
+                {{ item.model_selected }}
+              </p>
+              <table>
+                <tr class="normal-text">
+                  <th *ngFor="let header of item.value[0] | keyvalue: originalOrder">
+                    {{ header.key }}
+                  </th>
+                </tr>
+                <tr class="normal-text" *ngFor="let row of item.value">
+                  <td *ngFor="let column of row | keyvalue: originalOrder">
+                    {{ column.value }}
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'datagen-output'">
+            <app-synth-data-gen-output [item]="item"></app-synth-data-gen-output>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'markdown'">
+            <app-markdown
+              [item]="item"
+              [id]="requestId"
+              (download)="downloadMd($event)"
+              (contentChange)="updateSaveMarkdown($event)"
+            ></app-markdown>
+          </ng-container>
+          <ng-container *ngSwitchCase="'code commit'">
+            <app-code-commit [item]="item" (submit)="commitCode($event)"></app-code-commit>
+          </ng-container>
+          <ng-container *ngSwitchCase="'work item'">
+            <app-work-item [item]="item" [id]="requestId" (submit)="onWorkItemSubmit($event, item)"></app-work-item>
+          </ng-container>
+          <ng-container *ngSwitchCase="'imagecard'">
+            <app-image-card [item]="item"></app-image-card>
+          </ng-container>
+          <ng-container *ngSwitchCase="'markdown_array'">
+            <app-markdown-array-editor
+              [item]="item"
+              [id]="requestId"
+              (download)="downloadMdArray($event)"
+              (contentChange)="updateSaveMarkdown($event)"
+            ></app-markdown-array-editor>
+          </ng-container>
+          <ng-container *ngSwitchCase="'output generator'">
+            <app-code-generator [item]="item.value"></app-code-generator>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+  <!-- <app-feedback-form class="w-full" [feedbackSubmit]="feedbackSubmit" [requestId]="requestId"> </app-feedback-form> -->
+  <ng-template #errorBlock>
+    <div class="flex justify-content-center">
+      <p class="normal-text">{{ finalError }}</p>
+    </div>
+  </ng-template>
+</div>

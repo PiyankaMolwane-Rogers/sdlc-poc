@@ -1,0 +1,17 @@
+<div class="flex flex-column">
+  <label class="normal-text label-text"
+    >{{ item.label | translate }}<span *ngIf="item.is_required" class="p-error">*</span></label
+  >
+  <ng-container *ngIf="item.value.length > 0">
+    <p-carousel [value]="item.value" [numVisible]="4" [numScroll]="4" [circular]="false" [showIndicators]="false">
+      <ng-template let-image pTemplate="item">
+        <div class="image-container pt-2">
+          <i class="pi pi-check-circle text-primary text-xl toggle" *ngIf="image.value === selectedItem"></i>
+          <a [ngClass]="{ 'selected-img': image.value === selectedItem }" (click)="onImageSelect(image.value)">
+            <p-image [src]="assetURL + image.path" alt="Image"></p-image>
+          </a>
+        </div>
+      </ng-template>
+    </p-carousel>
+  </ng-container>
+</div>

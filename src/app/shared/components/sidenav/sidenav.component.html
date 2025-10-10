@@ -1,0 +1,17 @@
+<!-- running code -->
+<div class="bar p-3" [class]="isExpanded ? 'sidebar' : 'minimised'" id="sidebar">
+  <!-- <div class="m-3"> -->
+  <a class="pr-1" *ngIf="isExpanded" [routerLink]="['/']"><img [src]="appLogo" alt="logo" class="w-7rem" /> </a>
+  <img [src]="sdlcLogo" alt="logo" style="height: fit-content; width: fit-content" />
+  <!-- </div> -->
+  <div
+    class="menu-item"
+    *ngFor="let nav of navItems; index as i"
+    [routerLink]="'/view/' + nav.route"
+    (click)="toggleNav(i, nav.ui_name)"
+    [class.selected]="i === selectedNavItem"
+  >
+    <img [src]="nav.icon_logo" [alt]="nav.icon_logo" class="nav-icon" [pTooltip]="textTransform(nav.ui_name)" />
+    <span class="text" [innerHtml]="textTransform(nav.ui_name)" *ngIf="isExpanded"></span>
+  </div>
+</div>

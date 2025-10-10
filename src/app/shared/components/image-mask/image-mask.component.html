@@ -1,0 +1,16 @@
+<div class="mask-container">
+  <div class="wrapper" #container>
+    <canvas
+      #drawCanvas
+      [hidden]="hideCanvas"
+      class="canvas canvas-container z-1"
+      (mousedown)="startDrawing($event)"
+      (mousemove)="draw($event)"
+      (mouseup)="stopDrawing($event)"
+    ></canvas>
+    <canvas class="canvas-container" #bgCanvas [hidden]="hideCanvas"></canvas>
+    <ng-container *ngIf="isLoading">
+      <label class="normal-text block text-center">{{ 'Loading...' | translate }}</label>
+    </ng-container>
+  </div>
+</div>

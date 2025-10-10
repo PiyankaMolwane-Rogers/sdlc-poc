@@ -1,0 +1,19 @@
+.table-card {
+  padding: 10px 30px;
+  label {
+    font-size: 16px;
+  }
+}
+:host ::ng-deep .p-datatable .p-datatable-wrapper {
+  padding-top: 10px;
+  border: none;
+  border-collapse: separate;
+  border-radius: 5px;
+}
+
+:host ::ng-deep .p-dropdown .p-inputtext {
+  padding: 0.75rem;
+}
+.block {
+  margin: 0px 10px;
+}
