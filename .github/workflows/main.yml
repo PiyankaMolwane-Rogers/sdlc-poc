@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Docker Image
-        run: docker build -t mgmt-ai-sdlc-ui:${{ github.sha }} .
+        run: docker build --target production -t mgmt-ai-sdlc-ui:${{ github.sha }} .
       - name: Save Docker Image
         run: docker save mgmt-ai-sdlc-ui:${{ github.sha }} | gzip > docker-image.tar.gz
       - name: Upload Docker Image
