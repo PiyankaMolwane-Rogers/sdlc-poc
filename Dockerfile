@@ -29,7 +29,7 @@ RUN npm config set registry https://registry.npmjs.org/ && \
     npm config set fund false
 
 # Install dependencies
-RUN npm ci --ignore-scripts
+RUN npm ci --legacy-peer-deps --ignore-scripts
 
 # Copy source code
 COPY . .
