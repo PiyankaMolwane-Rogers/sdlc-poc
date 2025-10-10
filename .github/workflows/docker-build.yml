@@ -2,7 +2,7 @@ name: Build Docker Image
 
 on:
   push:
-    branches: [ main, master, Rogers_sdlc_ui ]
+    branches: [ main, master, clean-branch, Rogers_sdlc_ui ]
     tags: [ 'v*' ]
 
 jobs:
