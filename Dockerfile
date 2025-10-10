@@ -1,4 +1,5 @@
 # Multi-stage build for Angular 19 application
+# syntax=docker/dockerfile:1
 FROM node:20-alpine AS builder
 
 # Add labels for better maintainability
@@ -38,7 +39,7 @@ COPY . .
 RUN npm run build -- --configuration=production
 
 # Production stage with nginx
-FROM nginx:1.25-alpine
+FROM nginx:1.25-alpine AS production
 
 # Install security updates
 RUN apk update && \
