@@ -16,7 +16,7 @@ jobs:
         
       - name: Test Image
         run: |
-          docker run -d -p 8080:80 --name test-ui sdlc-ui:${{ github.sha }}
+          docker run -d -p 8080:8080 --name test-ui sdlc-ui:${{ github.sha }}
           sleep 10
           curl -f http://localhost:8080 || exit 1
           docker stop test-ui
