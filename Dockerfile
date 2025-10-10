@@ -25,29 +25,17 @@ RUN apk update && \
 COPY package*.json ./
 
 # Configure npm securely
-RUN npm config set strict-ssl true && \
-    npm config set registry https://registry.npmjs.org/ && \
-    npm config set fetch-retry-mintimeout 20000 && \
-    npm config set fetch-retry-maxtimeout 120000 && \
-    npm config set fetch-retries 5 && \
-    npm config set fetch-retry-factor 10 && \
-    npm config set maxsockets 1 && \
-    npm config set proxy null && \
-    npm config set https-proxy null && \
-    npm config set audit true && \
-    npm config set fund false && \
-    npm install -g npm@latest
+RUN npm config set registry https://registry.npmjs.org/ && \
+    npm config set fund false
 
 # Install dependencies
-RUN npm ci --verbose --ignore-scripts && \
-    npm audit fix --force || true
+RUN npm ci --ignore-scripts
 
 # Copy source code
 COPY . .
 
 # Build application
-RUN npm run build -- --configuration=production --verbose && \
-    find /app/dist -name '*.js.map' -delete
+RUN npm run build -- --configuration=production
 
 # Production stage with nginx
 FROM nginx:1.25-alpine
