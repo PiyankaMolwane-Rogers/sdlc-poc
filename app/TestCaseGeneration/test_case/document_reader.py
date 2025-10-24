@@ -43,7 +43,7 @@ def read_full_document(file_path: str) -> str:
 def _read_pdf_full(file_path: str) -> str:
     """Universal 3-Step Analysis Framework PDF Reader - Enhanced for Company Environment"""
     try:
-        doc = fitz.open(file_path)
+        doc = fitz.Document(file_path)
         print(f"📄 Processing full PDF: {len(doc)} pages")
         
         # STEP 1: Enhanced text extraction from ALL pages
@@ -115,7 +115,7 @@ def _read_pdf_ocr_full(file_path: str) -> str:
         print("🏢 Company environment detected - using enhanced fallback")
         return _create_enhanced_fallback_content(file_path)
         
-        doc = fitz.open(file_path)
+        doc = fitz.Document(file_path)
         ocr_text = ""
         
         # Process ALL pages with progress tracking

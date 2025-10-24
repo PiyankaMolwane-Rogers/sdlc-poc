@@ -1,146 +1,45 @@
 import os, re
 import logging
+import requests
 
 import app.config as config
 from app.utils import json_response
 from app.utils.response_cache import response_cache
 import time
 import shutil
-import openai
-
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# REMOVED: Direct OpenAI import - now using APIM only
+
 def gpt_inference(input_prompt):
-    """Secure GPT inference with proper error handling"""
+    """APIM inference - replaces direct OpenAI"""
+    print(f"🚀 gpt_inference() CALLED")
+    print(f"   Input prompt length: {len(input_prompt)} chars")
+    
     if not input_prompt or len(input_prompt.strip()) == 0:
+        print(f"   ❌ Empty input prompt provided")
         raise ValueError("Empty input prompt")
     
     # Limit prompt size for security
     if len(input_prompt) > 50000:
+        print(f"   ⚠️ Truncating prompt from {len(input_prompt)} to 50,000 chars")
         input_prompt = input_prompt[:50000] + "...[truncated]"
     
-    logger.info('Azure model inference started')
-    messages_prompt = [
-        {"role": "system", "content": "You are an AI assistant that helps people find information."},
-        {"role": "user", "content": input_prompt}
-    ]
-    retries = 0
+    logger.info('APIM inference started (replacing direct OpenAI)')
+    print(f"   🔍 Calling APIM...")
     
-    # Get Azure OpenAI credentials from CONFIG
-    azure_openai_config = config.CONFIG.get('AZURE_OPENAI', {})
-    engine = azure_openai_config.get('API_ENGINE')
-    api_key = azure_openai_config.get('API_KEY')
-    api_base = azure_openai_config.get('API_BASE')
-    api_version = azure_openai_config.get('API_VERSION')
-    
-    # Log configuration securely
-    logger.info(f"Engine: {engine}")
-    logger.info(f"API Base: {api_base}")
-    logger.info(f"API Version: {api_version}")
-    if api_key:
-        masked_key = api_key[:4] + "*" * (len(api_key) - 8) + api_key[-4:] if len(api_key) > 8 else "****"
-        logger.info(f"API Key: {masked_key}")
-    
-    if not engine or not api_key or not api_base or not api_version:
-        logger.error("Missing required Azure OpenAI environment variables")
-        missing = []
-        if not engine: missing.append("AZURE_OPENAI_API_ENGINE")
-        if not api_key: missing.append("AZURE_OPENAI_API_KEY")
-        if not api_base: missing.append("AZURE_OPENAI_API_BASE")
-        if not api_version: missing.append("AZURE_OPENAI_API_VERSION")
-        logger.error(f"Missing variables: {', '.join(missing)}")
-        raise ValueError(f"Missing Azure OpenAI configuration: {', '.join(missing)}")
-        return None
-    
-    while retries < 3:
-        try:
-            logger.info(f"Attempt {retries + 1} to call Azure OpenAI API")
-            # Print deterministic parameters before API call
-            print(f"🔧 MAXIMUM DETERMINISTIC API CALL:")
-            print(f"   Engine: {engine}")
-            print(f"   Temperature: {config.TEMP}")
-            print(f"   Top_P: {config.TOP_P}")
-            print(f"   Seed: {config.SEED}")
-            print(f"   Max Tokens: {config.MAX_TOKENS}")
-            print(f"   Best Of: {getattr(config, 'BEST_OF', 1)}")
-            
-            # Enhanced API call with maximum determinism
-            api_params = {
-                "engine": engine,
-                "messages": messages_prompt,
-                "temperature": config.TEMP,
-                "max_tokens": config.MAX_TOKENS,
-                "top_p": config.TOP_P,
-                "frequency_penalty": config.FREQUENCY_PENALTY,
-                "presence_penalty": config.PRESENCE_PENALTY,
-                "stop": getattr(config, 'STOP_SEQUENCES', None),
-                "n": 1,  # Single completion only
-            }
-            
-            # Add seed if supported
-            if hasattr(config, 'SEED'):
-                api_params["seed"] = config.SEED
-            
-            # Add logit_bias if available
-            if hasattr(config, 'LOGIT_BIAS'):
-                api_params["logit_bias"] = config.LOGIT_BIAS
-                
-            resp = openai.ChatCompletion.create(**api_params)
-            
-            print("✅ MAXIMUM deterministic API call completed")
-            retries = 3
-            logger.info("API call successful")
-        except Exception as e:
-            error_str = str(e).lower()
-            if 'rate limit' in error_str:
-                retries += 1
-                logger.warning(f"Rate limit hit on attempt {retries}: {e}")
-                if retries < 3:
-                    logger.info(f"Retrying after 20 seconds...")
-                    time.sleep(20)
-                else:
-                    logger.error("Maximum retries reached for rate limit")
-                    raise e
-            elif 'authentication' in error_str or 'unauthorized' in error_str:
-                logger.error(f"Authentication error: {e}")
-                raise e
-            elif 'invalid' in error_str:
-                logger.error(f"Invalid request error: {e}")
-                raise e
-            else:
-                logger.error(f"API error: {e}")
-                raise e
-        except Exception as e:
-            logger.error(f"Unexpected error in GPT inference: {e}")
-            retries = 3
-            raise e
-    
+    # Use APIM instead of direct OpenAI
     try:
-        if not hasattr(resp, 'choices') or not resp.choices:
-            logger.error("No choices in API response")
-            raise ValueError("Invalid API response format")
-            
-        resp_t = resp.choices[0].message.content
-        if not resp_t:
-            logger.warning("Empty response content from API")
-            return ""
-        
-        # Generate hash for tracking
-        import hashlib
-        response_hash = hashlib.md5(resp_t.encode()).hexdigest()[:8]
-        
-        logger.info(f"Response received: {len(resp_t)} characters")
-        print(f"🔍 RESPONSE HASH: {response_hash}")
-        print(f"📝 Response length: {len(resp_t)} chars")
-        print("✅ New response generated (will be cached)")
-        print("="*50)
-        
-        return resp_t
-    except Exception as e:
-        logger.error(f"Error extracting response: {e}")
-        raise e
+        from app.ModelAdapter.azure.apim_views import apim_gpt_inference
+        result = apim_gpt_inference(input_prompt)
+        print(f"   ✅ APIM call successful: {len(str(result)) if result else 0} chars")
+        return result
+    except Exception as apim_error:
+        print(f"   ❌ APIM call failed: {apim_error}")
+        logger.error(f"APIM call failed: {apim_error}")
+        raise ValueError(f"APIM inference failed: {apim_error}")
 
 def generate_mock_test_cases(prompt):
     """Generate mock test cases for testing when OpenAI API is not available"""
@@ -177,65 +76,56 @@ Steps:
 Expected Result: Account is locked after predefined number of attempts and user is notified.
 """
 
-def azure_adapter_view(prompt_input):
-    print("\nAzure_adapter_view")
+def azure_adapter_view(prompt_input, temp=0.7, max_tokens=10000, top_p=0.95, frequency_penalty=0, presence_penalty=0, system_msg="You are a helpful assistant."):
+    print(f"📞 azure_adapter_view() CALLED")
+    print(f"   Prompt length: {len(str(prompt_input))} chars")
+    print(f"   Prompt preview: {str(prompt_input)[:100]}...")
+    
     response_text = None
     try:
         # Input validation
         if not prompt_input or len(str(prompt_input).strip()) == 0:
+            print(f"   ❌ No input provided")
             return "No input provided"
         
         # Check cache first for guaranteed consistency
+        print(f"   🔍 Checking cache...")
         cached_response = response_cache.get_response(prompt_input)
         if cached_response:
+            print(f"   💾 Cache HIT: Using cached response ({len(cached_response)} chars)")
             return cached_response
+        else:
+            print(f"   🔄 Cache MISS: Making new API call")
         
-        # Try to use the actual OpenAI API
+        # Use APIM with parameters
+        print(f"   🚀 Calling gpt_inference()...")
         gpt_response = gpt_inference(prompt_input)
         response_text = gpt_response
+        print(f"   ✅ gpt_inference() completed: {len(str(response_text)) if response_text else 0} chars")
         
         # Store in cache for future consistency
         if response_text:
+            print(f"   💾 Storing response in cache...")
             response_cache.store_response(prompt_input, response_text)
-            
-            # Validate input adherence to prevent hallucination
-            try:
-                from validate_input_adherence import validate_input_adherence
-                adherence_score, validation_results = validate_input_adherence(prompt_input, response_text)
-                print(f"📊 INPUT ADHERENCE SCORE: {adherence_score:.1f}%")
-                if adherence_score < 70:
-                    print("⚠️ WARNING: Low input adherence detected - possible hallucination")
-            except Exception as e:
-                print(f"⚠️ Adherence validation error: {e}")
-        print("GPT response received:", response_text)
+            print(f"   ✅ Response cached successfully")
         
-        # Validate response quality
-        try:
-            from app.TestCaseGeneration.test_case.output_validator import validate_test_case_output, clean_response
-            is_valid, validation_msg = validate_test_case_output(response_text)
-            if not is_valid:
-                print(f"Response validation failed: {validation_msg}")
-            response_text = clean_response(response_text)
-        except ImportError:
-            print("Validation module not available")
+        print(f"   📥 Final response: {len(str(response_text)) if response_text else 0} chars")
+        print(f"   📄 Response preview: {str(response_text)[:200]}{'...' if len(str(response_text)) > 200 else ''}")
         
         # Check if response is None or empty
         if not response_text:
-            print("Empty response from GPT, using mock response")
-            response_text = generate_mock_test_cases(prompt_input)
+            print(f"   ⚠️ Empty response from API")
+            raise ValueError("Empty response from OpenAI API")
     except Exception as e:
         error_str = str(e).lower()
         if 'rate limit' in error_str:
-            print('Rate limit error - using mock response')
+            print(f"   ⏰ Rate limit error: {e}")
         elif 'authentication' in error_str:
-            print(f"Authentication error: {e}")
+            print(f"   🔐 Authentication error: {e}")
         else:
-            print(f"API error: {e}")
+            print(f"   ❌ API error: {e}")
         
-        response_text = generate_mock_test_cases(prompt_input)
-        print("Used mock response due to API error")
-    except Exception as e:
-        print(f"Unexpected error in azure_adapter_view: {e}")
-        response_text = generate_mock_test_cases(prompt_input)
+        raise e  # Re-raise the original error
 
+    print(f"   ✅ azure_adapter_view() COMPLETED: {len(str(response_text)) if response_text else 0} chars")
     return response_text

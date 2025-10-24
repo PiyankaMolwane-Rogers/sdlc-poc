@@ -143,7 +143,7 @@ class SmartConfigManager:
         should_use_light_mode = (
             file_size > 10 * 1024 * 1024 or  # 10MB threshold
             text_length > 8000 or
-            resources['memory_percent'] > 70 or
+            resources['memory_percent'] > 85 or  # Increased from 70% to 85% for more consistent behavior
             (text_length > 6000 and file_size == 0)
         )
         
@@ -238,6 +238,18 @@ class SmartConfigManager:
         # Keep only recent history (last 10 entries)
         if len(self.performance_history[key]) > 10:
             self.performance_history[key] = self.performance_history[key][-10:]
+    
+    def get_health_info(self) -> Dict[str, Any]:
+        """Get health information for the health check endpoint"""
+        resources = self.get_system_resources()
+        current_limits = self.get_smart_limits()
+        
+        return {
+            'current_limits': current_limits,
+            'system_resources': resources,
+            'performance_history_size': len(self.performance_history),
+            'cache_status': 'active' if self.cached_limits else 'empty'
+        }
 
 # Global instance
 smart_config = SmartConfigManager()

@@ -10,16 +10,23 @@ class UniversalDomainAdapter:
         """Automatically detect domain and adapt processing"""
         combined_text = f"{context} {document_text[:2000]}".lower()
         
-        # Domain indicators with confidence scoring
+        # Comprehensive domain indicators with confidence scoring
         domain_indicators = {
-            'financial': ['bank', 'payment', 'transaction', 'account', 'credit', 'loan', 'financial', 'money', 'currency', 'trading', 'investment'],
-            'healthcare': ['patient', 'medical', 'health', 'clinical', 'hospital', 'doctor', 'treatment', 'diagnosis', 'medicine', 'therapy'],
-            'ecommerce': ['shop', 'cart', 'order', 'product', 'customer', 'retail', 'inventory', 'purchase', 'sale', 'marketplace'],
-            'technology': ['software', 'system', 'application', 'platform', 'service', 'api', 'database', 'server', 'network', 'cloud'],
-            'manufacturing': ['production', 'factory', 'assembly', 'quality', 'equipment', 'machinery', 'process', 'manufacturing', 'industrial'],
-            'education': ['student', 'teacher', 'course', 'learning', 'education', 'school', 'university', 'training', 'curriculum'],
-            'government': ['citizen', 'public', 'government', 'agency', 'regulation', 'compliance', 'policy', 'administration', 'municipal'],
-            'transportation': ['vehicle', 'transport', 'logistics', 'shipping', 'delivery', 'fleet', 'route', 'cargo', 'freight']
+            'financial_services': ['bank', 'payment', 'transaction', 'account', 'credit', 'loan', 'financial', 'money', 'currency', 'trading', 'investment', 'insurance', 'fintech', 'mortgage', 'securities'],
+            'healthcare': ['patient', 'medical', 'health', 'clinical', 'hospital', 'doctor', 'treatment', 'diagnosis', 'medicine', 'therapy', 'pharmaceutical', 'telemedicine', 'ehr', 'hipaa', 'clinical_trial'],
+            'retail_ecommerce': ['shop', 'cart', 'order', 'product', 'customer', 'retail', 'inventory', 'purchase', 'sale', 'marketplace', 'storefront', 'checkout', 'fulfillment', 'supply_chain'],
+            'technology': ['software', 'system', 'application', 'platform', 'service', 'api', 'database', 'server', 'network', 'cloud', 'microservice', 'devops', 'cybersecurity', 'ai', 'ml'],
+            'manufacturing': ['production', 'factory', 'assembly', 'quality', 'equipment', 'machinery', 'process', 'manufacturing', 'industrial', 'automation', 'robotics', 'lean', 'six_sigma'],
+            'education': ['student', 'teacher', 'course', 'learning', 'education', 'school', 'university', 'training', 'curriculum', 'lms', 'e_learning', 'assessment', 'certification'],
+            'government': ['citizen', 'public', 'government', 'agency', 'regulation', 'compliance', 'policy', 'administration', 'municipal', 'federal', 'state', 'local', 'public_service'],
+            'transportation': ['vehicle', 'transport', 'logistics', 'shipping', 'delivery', 'fleet', 'route', 'cargo', 'freight', 'aviation', 'maritime', 'rail', 'tracking'],
+            'telecommunications': ['network', 'mobile', 'wireless', 'broadband', 'fiber', 'voip', 'telecom', 'carrier', 'operator', 'spectrum', 'infrastructure', '5g', 'iot'],
+            'energy_utilities': ['power', 'electricity', 'gas', 'water', 'energy', 'utility', 'grid', 'renewable', 'solar', 'wind', 'nuclear', 'smart_grid', 'meter'],
+            'media_entertainment': ['content', 'media', 'streaming', 'video', 'audio', 'gaming', 'entertainment', 'broadcasting', 'publishing', 'digital_media'],
+            'real_estate': ['property', 'real_estate', 'construction', 'building', 'facility', 'lease', 'rent', 'mortgage', 'property_management'],
+            'agriculture': ['farming', 'agriculture', 'crop', 'livestock', 'food', 'agricultural', 'farm', 'harvest', 'irrigation', 'agtech'],
+            'legal_compliance': ['legal', 'law', 'compliance', 'regulatory', 'audit', 'risk', 'governance', 'contract', 'litigation', 'intellectual_property'],
+            'hr_workforce': ['hr', 'human_resources', 'employee', 'payroll', 'recruitment', 'hiring', 'performance', 'workforce', 'talent_management']
         }
         
         domain_scores = {}

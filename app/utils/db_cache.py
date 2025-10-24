@@ -32,13 +32,13 @@ class DatabaseCache:
     def _init_db(self):
         try:
             db_config = CONFIG.get('DATABASE', {})
-            db_url = f"postgresql://{db_config['DB_user']}:{db_config['DOC_DB_PASSWORD']}@{db_config['DB_HOSTNAME']}:{db_config['DB_PORT']}/{db_config['DB_NAME']}"
+            db_url = f"postgresql://{db_config['DB_USER']}:{db_config['DOC_DB_PASSWORD']}@{db_config['DB_HOSTNAME']}:{db_config['DB_PORT']}/{db_config['DB_NAME']}"
             self.engine = create_engine(db_url)
             Base.metadata.create_all(self.engine)
             self.Session = sessionmaker(bind=self.engine)
-            print("✅ Database cache initialized")
+            print("[OK] Database cache initialized")
         except Exception as e:
-            print(f"⚠️ Database cache failed, using fallback: {e}")
+            print(f"[WARNING] Database cache failed, using fallback: {e}")
             self.engine = None
     
     def _generate_hash(self, input_text: str) -> str:
@@ -58,7 +58,7 @@ class DatabaseCache:
             ).first()
             
             if cached:
-                print(f"🎯 DB CACHE HIT: {content_hash[:8]}")
+                print(f"[CACHE HIT] DB CACHE HIT: {content_hash[:8]}")
                 return cached.response_text
             return None
         finally:
@@ -85,10 +85,10 @@ class DatabaseCache:
                 session.add(new_cache)
             
             session.commit()
-            print(f"💾 DB CACHED: {content_hash[:8]}")
+            print(f"[CACHED] DB CACHED: {content_hash[:8]}")
         except Exception as e:
             session.rollback()
-            print(f"⚠️ DB cache error: {e}")
+            print(f"[ERROR] DB cache error: {e}")
         finally:
             session.close()
 

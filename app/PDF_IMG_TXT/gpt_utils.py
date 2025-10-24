@@ -14,25 +14,20 @@ GPT4V_ENDPOINT = PDF_IMG_TXT_keys['GPT4V_ENDPOINT']
 def get_text_summary(prompt, doc_content, prompt_config):
     print("Making the Azure GPT call...")
     
-    # Input validation and security
     if not prompt or len(prompt.strip()) == 0:
         prompt = "Analyze the following text:"
     if not doc_content or len(doc_content.strip()) == 0:
         return "No content to analyze."
     
-    # Limit input size for security
     if len(prompt) > 10000:
         prompt = prompt[:10000] + "...[truncated]"
     if len(doc_content) > 100000:
         doc_content = doc_content[:100000] + "...[truncated]"
     
     print("doc_content length: ", len(doc_content))
-    
-    # Debug prompt_config
     print(f"prompt_config type: {type(prompt_config)}")
     print(f"prompt_config keys: {list(prompt_config.keys()) if isinstance(prompt_config, dict) else 'Not a dict'}") 
     
-    # Check if required config keys exist and set defaults if missing
     required_keys = {
         "SYSTEM_MSG": "You are a helpful assistant that analyzes documents.",
         "TEMP": 0.7,
@@ -48,45 +43,25 @@ def get_text_summary(prompt, doc_content, prompt_config):
             prompt_config[key] = default_value
     
     try:
-        messages_prompt = [
-            {"role": "system", "content": prompt_config["SYSTEM_MSG"]},
-            {"role": "user", "content": prompt + " " + doc_content}
-        ]
+        from app.ModelAdapter.azure.views import azure_adapter_view
         
-        print("Calling OpenAI API...")
-        resp = openai.ChatCompletion.create(
-            engine="gpt-4-32k",
-            messages=messages_prompt,
-            temperature=prompt_config["TEMP"],
-            max_tokens=prompt_config["MAX_TOKENS"],
-            top_p=prompt_config["TOP_P"],
-            frequency_penalty=prompt_config["FREQUENCY_PENALTY"],
-            presence_penalty=prompt_config["PRESENCE_PENALTY"],
-            stop=None,
+        # Use the working APIM adapter
+        result = azure_adapter_view(
+            prompt + " " + doc_content,
+            prompt_config["TEMP"],
+            prompt_config["MAX_TOKENS"],
+            prompt_config["TOP_P"],
+            prompt_config["FREQUENCY_PENALTY"],
+            prompt_config["PRESENCE_PENALTY"],
+            prompt_config["SYSTEM_MSG"]
         )
         
-        print("API call successful, extracting response...")
-        # Safely extract the response content
-        if hasattr(resp, 'choices') and isinstance(resp.choices, list) and len(resp.choices) > 0:
-            choice = resp.choices[0]
-            if hasattr(choice, 'message') and hasattr(choice.message, 'content'):
-                return choice.message.content
-            else:
-                print("Response missing message or content attribute")
-                return "Error: Invalid response format from API"
-        else:
-            print("Response missing choices or empty choices list")
-            return "Error: No response content from API"
+        print("API call successful via APIM adapter")
+        return result
             
-    except openai.error.RateLimitError as e:
-        print(f"Rate limit error: {type(e).__name__}")
-        return "Error: API rate limit exceeded. Please try again later."
     except Exception as e:
-        print(f"OpenAI API error: {type(e).__name__}")
+        print(f"API error: {type(e).__name__} - {str(e)}")
         return "Error: Unable to process text. Please try again."
-    
-    # If we get here without returning, something went wrong
-    return "Error: Failed to get response from API"
 
 def gpt4o_main(prompt, image_path, prompt_config):
     encoded_image = base64.b64encode(open(image_path, 'rb').read()).decode('ascii')

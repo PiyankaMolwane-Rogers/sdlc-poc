@@ -1,40 +1,53 @@
-# Use Python Alpine for secure base image
-FROM python:3.11-alpine3.20
+FROM python:3.11-slim
 
-# Create non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+# Create non-root user for AKS compatibility
+RUN groupadd -r appuser && useradd -r -g appuser -u 1001 appuser
 
 # Set working directory
-WORKDIR /home/appuser
+WORKDIR /app
 
-# Install system dependencies
-USER root
-RUN apk update && apk upgrade && \
-    apk add --no-cache \
+# Install system dependencies and SSL certificates
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
-    musl-dev \
+    g++ \
+    build-essential \
     libffi-dev \
-    openssl-dev \
-    bash \
+    libssl-dev \
     tesseract-ocr \
-    tesseract-ocr-data-eng \
-    tesseract-ocr-data-fra \
-    jpeg-dev \
-    zlib-dev && \
-    rm -rf /var/cache/apk/*
+    tesseract-ocr-eng \
+    libjpeg-dev \
+    zlib1g-dev \
+    poppler-utils \
+    ca-certificates \
+    curl \
+    wget && \
+    update-ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 
-# Copy requirements first for better caching
-COPY --chown=appuser:appgroup requirements.txt ./
+# Copy requirements and local packages
+COPY requirements.txt .
+COPY en_core_web_sm-3.7.1/ ./en_core_web_sm-3.7.1/
 
-# Install Python dependencies
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+# Install dependencies with SSL fix and local packages
+RUN pip install --no-cache-dir --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --upgrade pip && \
+    pip install --no-cache-dir --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org -r requirements.txt && \
+    pip install --no-cache-dir ./en_core_web_sm-3.7.1
 
 # Copy application code
-COPY --chown=appuser:appgroup . .
+COPY . .
 
-# Change ownership
-RUN chown -R appuser:appgroup /home/appuser
+# Create necessary directories with proper permissions
+RUN mkdir -p /app/logs /app/cache /app/smart_cache /app/model_temp /app/ssl \
+    /app/src/assets/config /var/cache/nginx /var/log/nginx && \
+    chown -R appuser:appuser /app /var/cache/nginx /var/log/nginx && \
+    chmod -R 755 /app && \
+    chmod -R 777 /app/logs /app/cache /app/smart_cache /app/model_temp /app/src/assets/config
+
+# Set SSL environment variables
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_DIR=/etc/ssl/certs
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
 # Switch to non-root user
 USER appuser

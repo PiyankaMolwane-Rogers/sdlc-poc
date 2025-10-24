@@ -1,69 +1,57 @@
-# Virtual environments
-virtual/
-venv/
-env/
-.venv/
-rogers/
-
-# Python cache
-**/__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Environment files - ALL CREDENTIALS
+# Environment variables
 .env
-.env.*
 .env.local
 .env.production
-.env.backup
-.env.example
-.env.template
-.env.keyvault
-.env.updated
-client.env.template
+.env.staging
 
-# Logs
-*.log
-error.log
-info.log
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Temporary files
-app/model_temp/
-model_temp/
-temp/
-*.tmp
-*.tar
-*.tar.gz
+# Virtual environments
+ml/
+venv/
+env/
+ENV/
 
-# IDE files
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# OS files
+# Logs
+logs/
+*.log
+
+# Cache
+cache/
+smart_cache/
+model_temp/
+__pycache__/
+
+# OS
 .DS_Store
 Thumbs.db
 
-# Docker
-.dockerignore
-
-# Configuration files with credentials
-app/client_config.py
-config.json
-*.config
-
-# Database and API credentials
-*credentials*
-*secrets*
-*keys*
-*.key
-*.pem
-*.p12
-*.pfx
-
-# Azure and cloud credentials
-azure-credentials.json
-aws-credentials
-gcp-credentials.json
+# Temporary files
+*.tmp
+*.temp

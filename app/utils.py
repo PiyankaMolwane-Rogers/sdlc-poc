@@ -156,7 +156,7 @@ def extract_paragraph_based_on_heading(file_path):
 
 def extract_from_pdf(file_path):
     try:
-        doc = fitz.open(file_path)
+        doc = fitz.Document(file_path)
         sections = []
         current_heading = "Introduction"  # Default heading
         current_paragraphs = []  # List to accumulate paragraphs under the current heading

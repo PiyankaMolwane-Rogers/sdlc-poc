@@ -4,6 +4,7 @@ from PIL import Image
 from hashlib import md5
 import fitz  # PyMuPDF
 import re
+from difflib import SequenceMatcher
 
 def extract_headings(doc):
     headings = []
@@ -18,6 +19,55 @@ def extract_headings(doc):
                             headings.append(span['text'])
 
     return headings
+
+def find_best_heading_match(target_heading, available_headings, threshold=0.4):
+    """Find the best matching heading using fuzzy matching"""
+    if not available_headings:
+        return None, [], "No headings found in document"
+    
+    # Exact match first
+    if target_heading in available_headings:
+        return target_heading, [], "Exact match found"
+    
+    # Calculate similarity scores
+    matches = []
+    target_lower = target_heading.lower().strip()
+    
+    for heading in available_headings:
+        heading_lower = heading.lower().strip()
+        
+        # Calculate similarity ratio
+        similarity = SequenceMatcher(None, target_lower, heading_lower).ratio()
+        
+        # Check for keyword matches
+        target_words = set(target_lower.split())
+        heading_words = set(heading_lower.split())
+        common_words = target_words.intersection(heading_words)
+        keyword_score = len(common_words) / max(len(target_words), 1)
+        
+        # Combined score (weighted)
+        combined_score = (similarity * 0.7) + (keyword_score * 0.3)
+        
+        matches.append({
+            'heading': heading,
+            'similarity': similarity,
+            'keyword_score': keyword_score,
+            'combined_score': combined_score
+        })
+    
+    # Sort by combined score
+    matches.sort(key=lambda x: x['combined_score'], reverse=True)
+    
+    # Get best match
+    best_match = matches[0]
+    
+    # Get top 3 suggestions
+    suggestions = [m['heading'] for m in matches[:3] if m['combined_score'] > 0.1]
+    
+    if best_match['combined_score'] >= threshold:
+        return best_match['heading'], suggestions, f"Best match found (score: {best_match['combined_score']:.2f})"
+    else:
+        return None, suggestions, f"No good match found. Best score: {best_match['combined_score']:.2f}"
 
 def extract_paragraphs_and_images(pdf_path, target_heading):
     try:
@@ -82,6 +132,21 @@ def extract_paragraphs_and_images(pdf_path, target_heading):
         try:
             headings = extract_headings(doc)
             print(f"Found {len(headings)} headings: {headings}")
+            
+            # Smart heading matching
+            if target_heading not in headings:
+                best_match, suggestions, match_info = find_best_heading_match(target_heading, headings)
+                print(f"Heading match result: {match_info}")
+                if suggestions:
+                    print(f"Suggested headings: {suggestions[:3]}")
+                
+                if best_match:
+                    print(f"Using best match: '{best_match}' instead of '{target_heading}'")
+                    target_heading = best_match
+                else:
+                    # Return helpful error with suggestions
+                    suggestion_text = f"\n\nAvailable headings: {headings}\n\nSuggested matches: {suggestions[:3]}" if suggestions else f"\n\nAvailable headings: {headings}"
+                    return {target_heading: {"paragraphs": f"Heading '{target_heading}' not found in document.{suggestion_text}", "images": []}}
             
             # Check if the target heading is a special command
             if target_heading.lower().strip() == "provide requirements of the documents.":

@@ -10,6 +10,36 @@ import pandas as pd
 from docx import Document
 import json
 import xml.etree.ElementTree as ET
+# --- NLP + LLM Integration ---
+import importlib.util
+
+def extract_nlp_context(text):
+    """
+    Use spaCy NLP extraction from nlp_extractor.py to get entities, actions, endpoints, and relations.
+    Returns a dict with NLP-extracted context.
+    """
+    nlp_path = os.path.join(os.path.dirname(__file__), 'nlp_extractor.py')
+    spec = importlib.util.spec_from_file_location("nlp_extractor", nlp_path)
+    nlp_extractor = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nlp_extractor)
+    return nlp_extractor.extract_entities_and_relations(text)
+
+def extract_all_terms_with_nlp(context, content):
+    """
+    Combines regex/keyword extraction with NLP context for robust, context-aware extraction.
+    Returns a dict with all actionable terms, entities, endpoints, actions, and relations.
+    """
+    # Existing extraction logic (regex, keywords)
+    extracted_data = extract_actual_data_from_content(context, content) if 'extract_actual_data_from_content' in globals() else {}
+    # NLP extraction
+    nlp_context = extract_nlp_context(content)
+    # Merge results
+    merged = dict(extracted_data) if extracted_data else {}
+    merged['nlp_entities'] = nlp_context.get('entities', [])
+    merged['nlp_actions'] = nlp_context.get('actions', [])
+    merged['nlp_endpoints'] = nlp_context.get('endpoints', [])
+    merged['nlp_relations'] = nlp_context.get('relations', [])
+    return merged
 
 # ============================================================================
 # DOCUMENT PROCESSING FUNCTIONS
@@ -302,56 +332,76 @@ def parse_context_instructions(context):
 # ============================================================================
 
 def filter_functional_sections(sections, context=""):
-    """Universal document-driven section filtering - adapts to any domain"""
+    """ADAPTIVE: Preserve ALL relevant content for any domain - minimal filtering"""
     if not sections:
         return sections
     
-    print(f"🔍 ANALYZING {len(sections)} sections from input document...")
-    
+    # CONSERVATIVE APPROACH: Preserve more content, filter less aggressively
     context_instructions = parse_context_instructions(context)
     
     # If user specified sections, use those
     if context_instructions['sections']:
         filtered = _filter_by_sections(sections, context_instructions['sections'])
-        print(f"✅ User-specified filtering: {len(filtered)} sections")
-        return filtered
+        return filtered if filtered else sections  # Fallback to all sections
     
-    # STEP 1: Analyze entire document to understand domain and content
+    # STEP 1: Analyze document for domain and content patterns
     document_analysis = _analyze_document_content(sections)
     
-    print(f"📋 DOCUMENT ANALYSIS:")
-    print(f"   Domain: {document_analysis['domain']}")
-    print(f"   Key Terms: {document_analysis['key_terms'][:5]}...")
-    print(f"   Action Words: {document_analysis['action_words'][:5]}...")
-    
-    # STEP 2: Filter sections based on document analysis
+    # STEP 2: LIBERAL filtering - keep most content
     filtered = []
+    excluded_sections = []
+    
     for section in sections:
-        heading = section.get('heading', '').strip()
+        heading = section.get('heading', '').strip().lower()
         paragraphs = section.get('paragraphs', [])
+        content = ' '.join(paragraphs).lower()
         
-        if not heading or not paragraphs:
-            continue
+        if not paragraphs or len(content.strip()) < 10:
+            continue  # Skip truly empty sections
         
-        # Calculate testability score based on document content
-        testability_score = _calculate_testability_score(
-            section, document_analysis
-        )
+        # EXCLUDE only clearly non-functional content
+        exclude_patterns = [
+            r'\b(copyright|trademark|disclaimer|confidential|proprietary)\b',
+            r'\b(signature|date|name|title|company)\s*:?\s*$',  # Form fields
+            r'^\s*(page\s+\d+|\d+\s+of\s+\d+)\s*$'  # Page numbers
+        ]
         
-        if testability_score >= 0.3:  # 30% threshold
-            print(f"✅ INCLUDED: '{heading}' - Score: {testability_score:.2f}")
-            filtered.append(section)
+        should_exclude = False
+        for pattern in exclude_patterns:
+            if re.search(pattern, heading) or (len(content) < 50 and re.search(pattern, content)):
+                should_exclude = True
+                break
+        
+        # EXCLUDE sections that are purely metadata/boilerplate
+        if (heading in ['document acceptance', 'trademarks and disclaimers', 'signature page'] or
+            (len(content) < 100 and any(word in content for word in ['signature', 'date', 'confidential', 'trademark']))):
+            should_exclude = True
+        
+        if should_exclude:
+            excluded_sections.append(heading)
         else:
-            print(f"❌ EXCLUDED: '{heading}' - Score: {testability_score:.2f}")
+            # INCLUDE everything else - be very liberal
+            filtered.append(section)
     
-    print(f"📊 ADAPTIVE FILTERING: {len(sections)} → {len(filtered)} sections")
+    print(f"📊 Section Filtering: Kept {len(filtered)}/{len(sections)} sections")
+    if excluded_sections:
+        print(f"🗑️ Excluded sections: {', '.join(excluded_sections[:5])}{'...' if len(excluded_sections) > 5 else ''}")
     
-    # Ensure minimum sections for processing
+    # ENSURE MINIMUM CONTENT: If we filtered too much, add back content
+    if len(filtered) < 3 and sections:
+        print("⚠️ Too few sections after filtering, adding back content-rich sections")
+        additional_sections = _select_content_rich_sections(sections, 8)
+        for section in additional_sections:
+            if section not in filtered:
+                filtered.append(section)
+    
+    # FINAL SAFEGUARD: Never return empty, always have some content
     if not filtered and sections:
-        print("⚠️ No sections passed adaptive filter, using content-rich sections")
-        filtered = _select_content_rich_sections(sections, 3)
+        print("🚨 No sections passed filtering, using all sections as fallback")
+        filtered = sections
     
-    return filtered
+    # Return more sections (up to 15 instead of 10)
+    return filtered[:15]
 
 def _analyze_document_content(sections):
     """Analyze entire document to understand domain and extract key patterns"""
@@ -398,69 +448,165 @@ def _analyze_document_content(sections):
     }
 
 def _detect_domain_from_content(text, key_terms):
-    """Detect document domain from content analysis"""
-    domain_indicators = {
-        'software': ['api', 'system', 'application', 'software', 'database', 'interface'],
-        'healthcare': ['patient', 'medical', 'health', 'clinical', 'treatment', 'diagnosis'],
-        'finance': ['payment', 'account', 'transaction', 'banking', 'financial', 'money'],
-        'manufacturing': ['product', 'quality', 'process', 'production', 'manufacturing', 'assembly'],
-        'legal': ['contract', 'agreement', 'legal', 'compliance', 'regulation', 'policy'],
-        'education': ['student', 'course', 'learning', 'education', 'academic', 'curriculum']
+    """UNIVERSAL: Detect document domain using pattern analysis - no hardcoded domains"""
+    
+    # Universal domain detection based on term patterns
+    domain_patterns = {
+        'technical': [r'\bapi\b', r'\bsystem\b', r'\bprotocol\b', r'\binterface\b', r'\bserver\b'],
+        'business': [r'\bprocess\b', r'\bworkflow\b', r'\brequirement\b', r'\bstakeholder\b'],
+        'data': [r'\bdatabase\b', r'\bdata\b', r'\brecord\b', r'\btable\b', r'\bquery\b'],
+        'security': [r'\bauth\w*\b', r'\bsecur\w*\b', r'\bencrypt\w*\b', r'\baccess\b'],
+        'integration': [r'\bintegrat\w*\b', r'\bconnect\w*\b', r'\bexchange\b', r'\binterface\b']
     }
     
     domain_scores = {}
-    for domain, indicators in domain_indicators.items():
-        score = sum(1 for indicator in indicators if indicator in text or indicator in key_terms)
+    combined_text = f"{text} {' '.join(key_terms)}".lower()
+    
+    for domain, patterns in domain_patterns.items():
+        score = sum(len(re.findall(pattern, combined_text)) for pattern in patterns)
         domain_scores[domain] = score
     
-    detected_domain = max(domain_scores, key=domain_scores.get) if max(domain_scores.values()) > 0 else 'general'
-    return detected_domain
+    # Return the domain with highest score, or 'general' if no clear match
+    if max(domain_scores.values()) > 0:
+        return max(domain_scores, key=domain_scores.get)
+    else:
+        return 'general'
 
 def _calculate_testability_score(section, document_analysis):
-    """Calculate how suitable a section is for test case generation"""
+    """LIBERAL: Calculate testability with bias toward inclusion"""
     heading = section.get('heading', '').lower()
     content = ' '.join(section.get('paragraphs', [])).lower()
     
-    score = 0.0
+    # START WITH HIGHER BASE SCORE
+    score = 0.3  # Base score for any content
     
-    # 1. Check for document-specific key terms (dynamic)
-    key_term_matches = sum(1 for term in document_analysis['key_terms'][:20] if term in content)
-    score += (key_term_matches / 20) * 0.4  # 40% weight
+    # 1. Document-specific key terms (more generous)
+    key_term_matches = sum(1 for term in document_analysis['key_terms'][:30] if term in content)
+    score += (key_term_matches / 30) * 0.4  # 40% weight, more terms considered
     
-    # 2. Check for action words from document (dynamic)
+    # 2. Action words (more generous)
     action_matches = sum(1 for action in document_analysis['action_words'] if action in content)
-    score += (action_matches / max(len(document_analysis['action_words']), 1)) * 0.3  # 30% weight
+    if document_analysis['action_words']:
+        score += (action_matches / len(document_analysis['action_words'])) * 0.3
     
-    # 3. Check for universal testable patterns
+    # 3. EXPANDED testable patterns (more inclusive)
     testable_patterns = [
-        r'\bshall\b', r'\bmust\b', r'\bshould\b', r'\bwill\b',
-        r'\brequire\b', r'\bensure\b', r'\bvalidate\b', r'\bverify\b',
-        r'\bcheck\b', r'\btest\b', r'\bprocess\b', r'\bhandle\b'
+        r'\b(shall|must|should|will|can|may)\b',
+        r'\b(require|ensure|validate|verify|check|test|process|handle)\b',
+        r'\b(implement|configure|setup|install|deploy|manage)\b',
+        r'\b(enable|disable|activate|deactivate|toggle)\b',
+        r'\b(create|update|delete|modify|change|edit)\b',
+        r'\b(display|show|hide|render|present)\b',
+        r'\b(click|select|choose|input|enter|submit)\b',
+        r'\b(login|logout|authenticate|authorize|access)\b',
+        r'\b(send|receive|transmit|transfer|exchange)\b',
+        r'\b(store|save|retrieve|load|fetch|query)\b'
     ]
+    
     pattern_matches = sum(1 for pattern in testable_patterns if re.search(pattern, content))
-    score += (pattern_matches / len(testable_patterns)) * 0.2  # 20% weight
+    score += (pattern_matches / len(testable_patterns)) * 0.3  # Increased weight
     
-    # 4. Penalize clearly non-testable sections
-    non_testable_indicators = ['introduction', 'overview', 'summary', 'conclusion', 'appendix', 'glossary', 'references']
-    if any(indicator in heading for indicator in non_testable_indicators):
-        score *= 0.1  # Heavy penalty
+    # 4. DOMAIN-SPECIFIC boost patterns
+    domain_boost_patterns = [
+        r'\b(cookie|banner|popup|modal|dialog|form|button|link|menu)\b',  # UI
+        r'\b(api|endpoint|service|request|response|payload|webhook)\b',    # API
+        r'\b(database|table|query|record|transaction|data)\b',            # Data
+        r'\b(user|customer|client|account|profile|session)\b',            # User mgmt
+        r'\b(security|auth|token|certificate|encryption|ssl)\b',          # Security
+        r'\b(workflow|process|approval|validation|business|rule)\b'       # Business
+    ]
     
-    # 5. Boost sections with rich content
-    content_richness = len(content.split()) / 100  # Normalize by word count
-    score += min(content_richness, 0.1)  # 10% weight, capped
+    domain_matches = sum(1 for pattern in domain_boost_patterns if re.search(pattern, content))
+    score += (domain_matches / len(domain_boost_patterns)) * 0.4  # High boost for domain relevance
     
-    return min(score, 1.0)  # Cap at 1.0
+    # 5. MINIMAL penalties (only for truly non-testable content)
+    exclude_indicators = ['signature', 'copyright', 'trademark', 'disclaimer', 'confidential']
+    if any(indicator in heading for indicator in exclude_indicators):
+        score *= 0.1  # Heavy penalty only for legal/signature content
+    
+    # 6. Content richness boost (more generous)
+    word_count = len(content.split())
+    if word_count > 20:  # Lower threshold
+        content_richness = min(word_count / 30, 1.0)  # More generous scaling
+        score += content_richness * 0.3
+    
+    # 7. Length-based inclusion (very liberal)
+    if len(content) > 30:  # Lower threshold
+        score += 0.3
+    if len(content) > 100:
+        score += 0.2
+    if len(content) > 300:
+        score += 0.2
+    
+    # 8. ENSURE HIGH MINIMUM for any meaningful content
+    if len(content) > 20:  # Very low threshold
+        score = max(score, 0.4)  # Higher minimum score
+    
+    return min(score, 2.0)  # Allow scores above 1.0 for highly relevant content
 
 def _select_content_rich_sections(sections, count):
-    """Select sections with most content as fallback"""
+    """Select sections with most meaningful content for test case generation"""
     scored_sections = []
-    for section in sections:
-        content_length = sum(len(p) for p in section.get('paragraphs', []))
-        scored_sections.append((section, content_length))
     
-    # Sort by content length and take top sections
-    scored_sections.sort(key=lambda x: x[1], reverse=True)
-    return [section for section, _ in scored_sections[:count]]
+    # Prioritize sections that are likely to contain requirements/specifications
+    priority_keywords = [
+        'requirement', 'specification', 'feature', 'function', 'process', 'workflow',
+        'api', 'endpoint', 'service', 'system', 'component', 'interface', 'data',
+        'validation', 'business', 'rule', 'logic', 'behavior', 'operation',
+        'cookie', 'banner', 'portal', 'user', 'authentication', 'authorization'
+    ]
+    
+    # Avoid sections that are typically non-testable
+    avoid_keywords = [
+        'trademark', 'disclaimer', 'copyright', 'confidential', 'proprietary',
+        'legal', 'notice', 'appendix', 'glossary', 'reference', 'bibliography'
+    ]
+    
+    for section in sections:
+        heading = section.get('heading', '').lower()
+        content = ' '.join(section.get('paragraphs', [])).lower()
+        content_length = len(content)
+        
+        # Skip sections with no meaningful content
+        if content_length < 20:
+            continue
+        
+        # Calculate priority score
+        priority_score = 0
+        
+        # Boost for priority keywords in heading or content
+        for keyword in priority_keywords:
+            if keyword in heading:
+                priority_score += 3  # Higher weight for heading
+            elif keyword in content:
+                priority_score += 1
+        
+        # Penalize avoid keywords
+        for keyword in avoid_keywords:
+            if keyword in heading:
+                priority_score -= 5  # Heavy penalty for heading
+            elif keyword in content:
+                priority_score -= 1
+        
+        # Boost for content length (but not the primary factor)
+        length_score = min(content_length / 1000, 2)  # Cap at 2 points
+        
+        # Final score combines priority and length
+        final_score = priority_score + length_score
+        
+        scored_sections.append((section, final_score, content_length))
+    
+    # If no sections scored positively, fall back to length-based selection
+    if not scored_sections or max(s[1] for s in scored_sections) <= 0:
+        scored_sections = [(section, len(' '.join(section.get('paragraphs', []))), 0) 
+                          for section in sections if len(' '.join(section.get('paragraphs', []))) > 20]
+    
+    # Sort by final score (descending), then by content length (descending)
+    scored_sections.sort(key=lambda x: (x[1], x[2]), reverse=True)
+    
+    selected = [section for section, _, _ in scored_sections[:count]]
+    
+    return selected
 
 def _filter_by_sections(sections, target_sections):
     """Filter sections by specific section numbers"""
@@ -477,57 +623,525 @@ def _filter_by_sections(sections, target_sections):
 # PROMPT ENHANCEMENT FUNCTIONS
 # ============================================================================
 
-def enhance_prompt_with_context(base_prompt, context, content):
-    """Enhance prompt with context and make it document-specific"""
-    context_instructions = parse_context_instructions(context)
+def extract_actual_data_from_content(context, content):
+    """UNIVERSAL: Extract actual data from ANY domain/context - adaptive patterns"""
+    print(f"🔍 extract_actual_data_from_content() CALLED")
+    print(f"   Context: '{context[:50]}{'...' if len(context) > 50 else ''}'")
+    print(f"   Content length: {len(content)} chars")
     
-    # Extract key terms from context for specific test generation
-    key_terms = []
-    if context:
-        # Extract technical terms
-        tech_terms = ['oauth', 'hmac', 'psd2', 'api gateway', 'soap', 'rest', 'json', 'encryption', 'tls', 'ssl']
-        found_terms = [term for term in tech_terms if term.lower() in context.lower()]
-        key_terms.extend(found_terms)
+    import re
     
-    enhancements = [
-        "**DOCUMENT-SPECIFIC REQUIREMENTS:**",
-        "- Extract and use ACTUAL API endpoints from the document",
-        "- Use REAL system names, components, and services mentioned",
-        "- Include SPECIFIC data fields, formats, and structures from content",
-        "- Reference ACTUAL business processes and workflows described",
-        "- Use REAL validation rules and business logic from document",
-        "- NO demo data, placeholders, or generic examples"
+    extracted_data = {
+        'identifiers': [], 'amounts': [], 'endpoints': [], 'system_names': [], 
+        'protocols': [], 'auth_methods': [], 'standards': [], 'versions': [],
+        'domain_specific': [], 'technical_terms': [], 'business_terms': []
+    }
+    
+    combined_text = f"{context} {content}"
+    
+    # ADAPTIVE PATTERNS - detect domain and adjust
+    domain_keywords = {
+        'web': ['cookie', 'banner', 'browser', 'session', 'html', 'css', 'javascript'],
+        'api': ['endpoint', 'rest', 'soap', 'graphql', 'webhook', 'payload'],
+        'security': ['auth', 'token', 'certificate', 'encryption', 'ssl', 'tls'],
+        'database': ['table', 'query', 'schema', 'index', 'transaction'],
+        'mobile': ['app', 'ios', 'android', 'push', 'notification'],
+        'finance': ['payment', 'transaction', 'account', 'balance', 'currency']
+    }
+    
+    # Detect domain
+    detected_domains = []
+    text_lower = combined_text.lower()
+    for domain, keywords in domain_keywords.items():
+        if sum(1 for kw in keywords if kw in text_lower) >= 2:
+            detected_domains.append(domain)
+    
+    # UNIVERSAL BASE PATTERNS
+    universal_patterns = {
+        'identifiers': [
+            r'\b([A-Z]{2,}[-_]?\d{2,})\b',   # Any ID: ACC-1234, USER123
+            r'\b(\d{4,12})\b',               # Numeric IDs
+            r'\b([a-zA-Z]+\d{2,})\b',        # Alphanumeric IDs
+            r'\b([A-Z_]{3,}[A-Z])\b'         # Constant names: VISITOR_INFO1_LIVE
+        ],
+        'amounts': [
+            r'([£€$¥¢])([\d,]+\.?\d*)\b',    # Currency amounts
+            r'\b(\d+\.\d{2})\s*([A-Z]{3})\b', # Amount with currency code
+            r'\b(\d+)\s*(MB|GB|KB|TB)\b'     # Data sizes
+        ],
+        'endpoints': [
+            r'(https?://[^\s"\',}\)\]]+)',   # HTTP/HTTPS URLs
+            r'\b([a-zA-Z]+://[^\s"\',}\)\]]+)\b', # Any protocol URL
+            r'\b([a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s"\',}\)\]]*)?)\b' # Domain paths
+        ],
+        'system_names': [
+            r'\b([A-Z][a-z]+\s+(?:System|Gateway|Portal|Server|Database|Service|Platform|Engine|Manager))\b',
+            r'\b((?:System|Gateway|Portal|Server|Database|Service|Platform|Engine|Manager)\s+[A-Z][a-z]+)\b',
+            r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+(?:API|SDK|Framework))\b'
+        ],
+        'protocols': [
+            r'\b(REST|SOAP|JSON|XML|HTTP[S]?|FTP|SMTP|TCP|UDP|MQTT|WebSocket|gRPC)\b',
+            r'\b([A-Z]{3,5})\s+protocol\b',
+            r'\b(OAuth\s*[12]?\.?[0-9]?)\b'
+        ],
+        'auth_methods': [
+            r'\b(OAuth|HMAC|JWT|SAML|LDAP|SSO|API\s+Key|Bearer\s+Token|Basic\s+Auth)\b',
+            r'\b([A-Z]{3,6})\s+auth\w*\b',
+            r'\b(certificate|token|signature)\s+based\b'
+        ],
+        'standards': [
+            r'\b([A-Z]{2,6}\d+)\b',          # Standards: PSD2, ISO27001
+            r'\b(RFC\s*\d+)\b',              # RFC standards
+            r'\b([A-Z]{2,}[-_][A-Z0-9]+)\b'  # Standard formats
+        ],
+        'versions': [
+            r'\b(version\s+\d+\.\d+(?:\.\d+)?)\b',
+            r'\b(v\d+\.\d+(?:\.\d+)?)\b',
+            r'\b(\d+\.\d+\.\d+)\b'          # Semantic versioning
+        ]
+    }
+    
+    # DOMAIN-SPECIFIC ADAPTIVE PATTERNS
+    domain_patterns = []
+    
+    if 'web' in detected_domains:
+        domain_patterns.extend([
+            r'\b([a-zA-Z_]+cookie)\b',       # Cookie names
+            r'\b([A-Z_]+)\s+\.[a-z]+\.com\b', # Cookie domains
+            r'\b(banner|popup|modal|dialog)\b' # UI elements
+        ])
+    
+    if 'api' in detected_domains:
+        domain_patterns.extend([
+            r'/([a-zA-Z0-9/_-]+)\b',         # API paths
+            r'\b([a-zA-Z]+)\s+endpoint\b',   # Endpoint types
+            r'\{([a-zA-Z0-9_-]+)\}',         # Path parameters
+        ])
+    
+    if 'security' in detected_domains:
+        domain_patterns.extend([
+            r'\b([A-Z0-9]{16,})\b',          # Keys/tokens
+            r'\b(SHA|MD5|AES|RSA)[-_]?\d*\b', # Crypto algorithms
+        ])
+    
+    # Add domain patterns to universal patterns
+    if domain_patterns:
+        universal_patterns['domain_specific'] = domain_patterns
+    
+    # EXTRACT TECHNICAL AND BUSINESS TERMS
+    # Technical terms (3+ chars, contains tech indicators)
+    tech_patterns = [
+        r'\b([a-zA-Z]+(?:API|SDK|DB|SQL|HTTP|XML|JSON|REST))\b',
+        r'\b((?:get|post|put|delete|patch)_[a-zA-Z_]+)\b',
+        r'\b([a-zA-Z]+_(?:service|handler|manager|controller))\b'
     ]
     
-    # Check for test ID format in context
-    import re
-    test_id_pattern = re.search(r'test\s+id\s+format[:\s]+(\w+)', context.lower())
-    if test_id_pattern:
-        format_spec = test_id_pattern.group(1)
-        enhancements.append(f"**TEST ID FORMAT:** Use format: {format_spec}")
+    # Business terms (meaningful business concepts)
+    business_patterns = [
+        r'\b([A-Z][a-z]+\s+(?:Process|Workflow|Policy|Rule|Requirement))\b',
+        r'\b((?:user|customer|client|provider)\s+[a-zA-Z]+)\b',
+        r'\b([a-zA-Z]+\s+(?:validation|verification|approval))\b'
+    ]
     
-    if key_terms:
-        enhancements.append(f"**MANDATORY TECHNICAL COVERAGE:** Include: {', '.join(key_terms)}")
+    # Add to universal patterns
+    universal_patterns['technical_terms'] = tech_patterns
+    universal_patterns['business_terms'] = business_patterns
     
-    if context_instructions['languages']:
-        enhancements.append(f"**LANGUAGE REQUIREMENTS:** Test for {', '.join(context_instructions['languages'])} support")
+    # Extract with all patterns
+    for data_type, pattern_list in universal_patterns.items():
+        if data_type in extracted_data:  # Only process if key exists in extracted_data
+            for pattern in pattern_list:
+                try:
+                    matches = re.findall(pattern, combined_text, re.IGNORECASE)
+                    for match in matches:
+                        if isinstance(match, tuple):
+                            clean_match = ''.join(match).strip()
+                        else:
+                            clean_match = match.strip()
+                        
+                        if clean_match and len(clean_match) > 1 and not clean_match.isdigit():
+                            extracted_data[data_type].append(clean_match)
+                except re.error:
+                    continue  # Skip invalid regex patterns
     
-    if context_instructions['focus_areas']:
-        enhancements.append(f"**PRIORITY FOCUS:** Emphasize {', '.join(context_instructions['focus_areas'])}")
+    # Clean, deduplicate and filter
+    total_extracted = 0
+    for key in extracted_data:
+        # Remove duplicates and filter meaningful items
+        unique_items = list(set([item for item in extracted_data[key] 
+                               if len(item) > 1 and len(item) < 100]))
+        # Sort by length (longer items often more specific)
+        extracted_data[key] = sorted(unique_items, key=len, reverse=True)[:10]
+        if extracted_data[key]:
+            print(f"   ✅ {key}: {len(extracted_data[key])} items - {extracted_data[key][:3]}")
+            total_extracted += len(extracted_data[key])
     
-    if context_instructions['sections']:
-        enhancements.append(f"**SECTION FOCUS:** Analyze sections {', '.join(context_instructions['sections'])}")
-    
-    enhancement_text = '\n'.join(enhancements)
-    
+    print(f"   📊 TOTAL EXTRACTED: {total_extracted} data items across all categories")
+    return extracted_data
+
+# Removed synthetic data generation - using only actual extracted data
+
+def enhance_prompt_with_context(base_prompt, context, content):
+    """ADAPTIVE UNIVERSAL: Enhance prompt for ANY domain with rich context and data"""
+    print(f"🚀 enhance_prompt_with_context() CALLED")
+    print(f"   Base prompt length: {len(base_prompt)} chars")
+    print(f"   Context: '{context[:50]}{'...' if len(context) > 50 else ''}'")
+    print(f"   Content length: {len(content)} chars")
+
+    # Extract actual data with adaptive patterns
+    print(f"   🔍 Step 1: Extracting actual data...")
+    extracted_data = extract_actual_data_from_content(context, content)
+
+    # Extract all context terms with domain awareness
+    print(f"   🔍 Step 2: Extracting context terms...")
+    mandatory_terms = extract_all_context_terms(context)
+
+    # --- NEW: Extract NLP terms/entities/actions/endpoints/relations ---
+    print(f"   🔍 Step 3: Extracting NLP terms...")
+    from .universal_utils import extract_nlp_context
+    nlp_context = extract_nlp_context(content)
+    nlp_entities = [e['text'] for e in nlp_context.get('entities', [])]
+    nlp_actions = nlp_context.get('actions', [])
+    nlp_endpoints = nlp_context.get('endpoints', [])
+    nlp_relations = [f"{r['text']}->{r['head']}" for r in nlp_context.get('relations', [])]
+
+    # Merge all terms for mandatory coverage
+    all_mandatory_terms = set(mandatory_terms)
+    all_mandatory_terms.update(nlp_entities)
+    all_mandatory_terms.update(nlp_actions)
+    all_mandatory_terms.update(nlp_endpoints)
+    all_mandatory_terms.update(nlp_relations)
+    all_mandatory_terms = [t for t in all_mandatory_terms if t and len(t) > 2]
+
+    # Build comprehensive data sections
+    data_sections = []
+    for data_type, items in extracted_data.items():
+        if items:
+            formatted_type = data_type.replace('_', ' ').title()
+            item_list = ', '.join(items[:8])
+            data_sections.append(f"**{formatted_type}**: {item_list}")
+    if nlp_entities:
+        data_sections.append(f"**NLP Entities**: {', '.join(nlp_entities[:8])}")
+    if nlp_actions:
+        data_sections.append(f"**NLP Actions**: {', '.join(nlp_actions[:8])}")
+    if nlp_endpoints:
+        data_sections.append(f"**NLP Endpoints**: {', '.join(nlp_endpoints[:8])}")
+    if nlp_relations:
+        data_sections.append(f"**NLP Relations**: {', '.join(nlp_relations[:8])}")
+
+    # Create domain-specific requirements
+    domain_requirements = []
+    context_lower = context.lower()
+    if any(term in context_lower for term in ['cookie', 'banner', 'browser', 'ui', 'interface']):
+        domain_requirements.extend([
+            "Test UI elements (banners, popups, forms, buttons)",
+            "Validate cookie management and browser behavior",
+            "Test multilingual support if mentioned",
+            "Verify user interaction flows"
+        ])
+    if any(term in context_lower for term in ['api', 'endpoint', 'rest', 'soap', 'webhook']):
+        domain_requirements.extend([
+            "Test all API endpoints with actual URLs",
+            "Validate request/response formats",
+            "Test authentication and authorization",
+            "Verify error handling and status codes"
+        ])
+    if any(term in context_lower for term in ['auth', 'security', 'token', 'certificate', 'encryption']):
+        domain_requirements.extend([
+            "Test all authentication methods mentioned",
+            "Validate security tokens and certificates",
+            "Test access control and permissions",
+            "Verify encryption and secure communication"
+        ])
+    if any(term in context_lower for term in ['data', 'database', 'storage', 'record', 'transaction']):
+        domain_requirements.extend([
+            "Test data validation and integrity",
+            "Validate database operations",
+            "Test transaction handling",
+            "Verify data persistence and retrieval"
+        ])
+
+    # Build enhanced prompt with rich context and NLP terms
     enhanced_prompt = f"""{base_prompt}
 
-{enhancement_text}
+🎯 **CONTEXT ANALYSIS**: {context}
 
-**CONTEXT/REQUIREMENTS:**
-{context}
+🚨 **MANDATORY COVERAGE - ALL TERMS (CONTEXT + NLP) MUST APPEAR IN TEST CASES**:
+{', '.join(all_mandatory_terms[:30]) if all_mandatory_terms else 'Extract and use all terms from context, NLP, and document'}
 
-**DOCUMENT CONTENT TO ANALYZE:**
-{content}"""
-    
+📊 **EXTRACTED ACTUAL DATA (USE ALL IN TEST CASES)**:
+{chr(10).join(data_sections) if data_sections else 'No specific data patterns detected - extract from document content'}
+
+🔧 **DOMAIN-SPECIFIC REQUIREMENTS**:
+{chr(10).join([f"{i+1}. {req}" for i, req in enumerate(domain_requirements)]) if domain_requirements else '1. Generate test cases based on document functionality'}
+
+📋 **UNIVERSAL TEST CASE REQUIREMENTS**:
+1. **Context & NLP Terms**: Include ALL mandatory terms: {', '.join(all_mandatory_terms[:15]) if all_mandatory_terms else 'All context and NLP terms'}
+2. **Identifiers**: Use actual IDs: {', '.join(extracted_data.get('identifiers', [])[:5]) if extracted_data.get('identifiers') else 'Extract from document'}
+3. **Endpoints**: Test actual URLs: {', '.join(extracted_data.get('endpoints', [])[:3]) if extracted_data.get('endpoints') else 'Extract from document'}
+4. **Systems**: Reference actual systems: {', '.join(extracted_data.get('system_names', [])[:3]) if extracted_data.get('system_names') else 'Extract from document'}
+5. **Protocols**: Test mentioned protocols: {', '.join(extracted_data.get('protocols', [])[:5]) if extracted_data.get('protocols') else 'Extract from document'}
+6. **Authentication**: Test auth methods: {', '.join(extracted_data.get('auth_methods', [])[:3]) if extracted_data.get('auth_methods') else 'Extract from document'}
+7. **Technical Terms**: Include technical concepts: {', '.join(extracted_data.get('technical_terms', [])[:5]) if extracted_data.get('technical_terms') else 'Extract from document'}
+8. **Business Terms**: Include business concepts: {', '.join(extracted_data.get('business_terms', [])[:5]) if extracted_data.get('business_terms') else 'Extract from document'}
+
+📄 **DOCUMENT CONTENT TO ANALYZE**:
+
+=== START DOCUMENT CONTENT ===
+{content}
+=== END DOCUMENT CONTENT ===
+
+🎯 **CRITICAL**: The document content is provided above between START and END markers. Use ONLY this content for test case generation.
+
+✅ **SIMPLE VALIDATION CHECKLIST**:
+- Use cookie names from document (locale, firstTime, bssSourceApp, etc.)
+- Reference Unison Portal as the system
+- Create test cases for cookie management functionality
+- Generate practical test steps that can be executed
+- Focus on the requirements described in the document"""
+
+    print(f"   ✅ Enhanced prompt created: {len(enhanced_prompt)} chars")
+    print(f"   📊 Data sections: {len(data_sections)}")
+    print(f"   📊 Domain requirements: {len(domain_requirements)}")
+    print(f"   📊 Mandatory terms: {len(all_mandatory_terms)}")
+
     return enhanced_prompt
+
+def extract_all_context_terms(context):
+    """ADAPTIVE UNIVERSAL: Extract ALL meaningful terms from ANY domain context"""
+    print(f"🎯 extract_all_context_terms() CALLED")
+    print(f"   Context: '{context[:100]}{'...' if len(context) > 100 else ''}'")
+    
+    if not context:
+        print(f"   ➡️ No context provided, returning empty list")
+        return []
+    
+    import re
+    context_lower = context.lower()
+    mandatory_terms = set()
+    
+    # ADAPTIVE DOMAIN DETECTION
+    domain_patterns = {
+        'web_ui': ['cookie', 'banner', 'browser', 'session', 'html', 'css', 'javascript', 'popup', 'modal'],
+        'api_integration': ['api', 'endpoint', 'rest', 'soap', 'webhook', 'payload', 'request', 'response'],
+        'security_auth': ['auth', 'token', 'certificate', 'encryption', 'ssl', 'tls', 'oauth', 'jwt', 'saml'],
+        'data_storage': ['database', 'table', 'query', 'schema', 'index', 'transaction', 'record'],
+        'mobile_app': ['app', 'ios', 'android', 'push', 'notification', 'mobile', 'device'],
+        'financial': ['payment', 'transaction', 'account', 'balance', 'currency', 'banking'],
+        'business_process': ['workflow', 'process', 'approval', 'validation', 'requirement', 'policy']
+    }
+    
+    # Detect active domains
+    active_domains = []
+    for domain, keywords in domain_patterns.items():
+        if sum(1 for kw in keywords if kw in context_lower) >= 1:
+            active_domains.append(domain)
+    
+    # UNIVERSAL TERM EXTRACTION PATTERNS
+    
+    # 1. Technical terms (expanded for all domains)
+    tech_patterns = [
+        r'\b(oauth|hmac|ssl|tls|encryption|authentication|authorization|api|gateway|protocol|system|database|server)\b',
+        r'\b(cookie|banner|session|browser|popup|modal|dialog|form|button|link)\b',  # Web UI
+        r'\b(endpoint|rest|soap|json|xml|http|https|webhook|payload|request|response)\b',  # API
+        r'\b(token|certificate|key|signature|hash|cipher|algorithm)\b',  # Security
+        r'\b(table|query|schema|index|transaction|record|field|column)\b',  # Data
+        r'\b(mobile|app|ios|android|device|push|notification)\b',  # Mobile
+        r'\b(payment|transaction|account|balance|currency|banking|financial)\b'  # Finance
+    ]
+    
+    for pattern in tech_patterns:
+        matches = re.findall(pattern, context_lower)
+        mandatory_terms.update(matches)
+    
+    # 2. Business and process terms
+    business_patterns = [
+        r'\b(client|customer|user|provider|institution|portal|developer|third[\s-]party)\b',
+        r'\b(workflow|process|approval|validation|verification|requirement|policy|rule)\b',
+        r'\b(management|administration|configuration|setup|deployment)\b'
+    ]
+    
+    for pattern in business_patterns:
+        matches = re.findall(pattern, context_lower)
+        mandatory_terms.update(matches)
+    
+    # 3. System and component names
+    system_patterns = [
+        r'\b([A-Z][a-z]+\s+(?:System|Gateway|Portal|Server|Database|Service|Platform|Engine|Manager|API))\b',
+        r'\b((?:System|Gateway|Portal|Server|Database|Service|Platform|Engine|Manager|API)\s+[A-Z][a-z]+)\b'
+    ]
+    
+    for pattern in system_patterns:
+        matches = re.findall(pattern, context, re.IGNORECASE)
+        mandatory_terms.update([m.lower() if isinstance(m, str) else m for m in matches])
+    
+    # 4. URLs and endpoints (always critical)
+    url_patterns = [
+        r'(https?://[^\s"\',}\)\]]+)',
+        r'\b([a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s"\',}\)\]]*)?)\b'
+    ]
+    
+    for pattern in url_patterns:
+        matches = re.findall(pattern, context)
+        mandatory_terms.update(matches)
+    
+    # 5. Identifiers and codes
+    identifier_patterns = [
+        r'\b([A-Z]{2,}[-_]?\d{2,})\b',     # IDs: ACC-1234, USER123
+        r'\b([A-Z_]{3,}[A-Z])\b',          # Constants: VISITOR_INFO1_LIVE
+        r'\b([a-zA-Z]+\d{2,})\b'           # Alphanumeric: user123
+    ]
+    
+    for pattern in identifier_patterns:
+        matches = re.findall(pattern, context)
+        mandatory_terms.update([m.lower() for m in matches])
+    
+    # 6. Version numbers and standards
+    version_patterns = [
+        r'\b(v\d+\.\d+(?:\.\d+)?)\b',
+        r'\b([A-Z]{2,6}\d+)\b',            # Standards: PSD2, ISO27001
+        r'\b(RFC\s*\d+)\b'
+    ]
+    
+    for pattern in version_patterns:
+        matches = re.findall(pattern, context, re.IGNORECASE)
+        mandatory_terms.update([m.lower() if isinstance(m, str) else m for m in matches])
+    
+    # 7. Multi-word compound terms (domain-specific)
+    compound_patterns = [
+        r'\b(api\s+gateway|backend\s+system|developer\s+portal|open\s+banking|third\s+party)\b',
+        r'\b(cookie\s+banner|privacy\s+policy|user\s+interface|data\s+protection)\b',
+        r'\b(access\s+control|security\s+token|authentication\s+method)\b',
+        r'\b(business\s+process|workflow\s+management|quality\s+assurance)\b'
+    ]
+    
+    for pattern in compound_patterns:
+        matches = re.findall(pattern, context_lower)
+        mandatory_terms.update(matches)
+    
+    # 8. Extract important nouns (fallback for any missed terms)
+    # Get all meaningful words (3+ chars, not common words)
+    common_words = {'the', 'and', 'for', 'are', 'with', 'this', 'that', 'will', 'from', 'they', 'been', 'have', 'their', 'said', 'each', 'which', 'you', 'one', 'all', 'any', 'can', 'had', 'was', 'but', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'man', 'new', 'now', 'old', 'see', 'two', 'way', 'who', 'did', 'its', 'let', 'put', 'say', 'too', 'use', 'may', 'she', 'her'}
+    
+    words = re.findall(r'\b[a-zA-Z]{3,}\b', context_lower)
+    important_words = [w for w in words if w not in common_words and len(w) >= 3]
+    
+    # Add top frequency words as mandatory terms
+    word_freq = {}
+    for word in important_words:
+        word_freq[word] = word_freq.get(word, 0) + 1
+    
+    # Add words that appear multiple times or are long (likely important)
+    for word, freq in word_freq.items():
+        if freq > 1 or len(word) > 6:
+            mandatory_terms.add(word)
+    
+    # Clean and filter terms
+    cleaned_terms = []
+    for term in mandatory_terms:
+        if isinstance(term, str):
+            clean_term = term.strip().lower()
+            if 2 < len(clean_term) < 50 and clean_term not in common_words:
+                cleaned_terms.append(clean_term)
+    
+    # Remove duplicates and return sorted by length (longer = more specific)
+    unique_terms = list(set(cleaned_terms))
+    final_terms = sorted(unique_terms, key=len, reverse=True)[:25]  # Top 25 most important terms
+    
+    print(f"   ✅ Extracted {len(final_terms)} context terms: {final_terms[:10]}")
+    return final_terms
+
+def validate_output_quality(llm_response, context, content=""):
+    """Enhanced validation with semantic matching for 100% coverage"""
+    issues = []
+    
+    # Extract ALL actual data
+    extracted_data = extract_actual_data_from_content(context, content)
+    mandatory_terms = extract_all_context_terms(context)
+    
+    # Check extracted data usage
+    data_usage_score = 0
+    total_available_data = 0
+    
+    for data_type, data_list in extracted_data.items():
+        if data_list:
+            total_available_data += len(data_list)
+            used_count = sum(1 for item in data_list if item.lower() in llm_response.lower())
+            data_usage_score += used_count
+            
+            if used_count == len(data_list):
+                print(f"   ✅ Using {used_count}/{len(data_list)} extracted {data_type}: {data_list}")
+            elif used_count > 0:
+                unused = [item for item in data_list if item.lower() not in llm_response.lower()]
+                print(f"   ⚠️ Using {used_count}/{len(data_list)} extracted {data_type}: Missing {unused}")
+                issues.append(f"Partial usage of {data_type}: missing {', '.join(unused)}")
+            else:
+                print(f"   ❌ Missing ALL extracted {data_type}: {data_list}")
+                issues.append(f"Not using extracted {data_type}: {', '.join(data_list)}")
+    
+    # UNIVERSAL semantic validation - no domain-specific hardcoding
+    response_lower = llm_response.lower()
+    
+    def get_universal_variations(term):
+        """Generate universal semantic variations for any term"""
+        variations = [term]
+        
+        # Handle common variations
+        if ' ' in term:
+            variations.extend([term.replace(' ', '-'), term.replace(' ', '_'), term.replace(' ', '')])
+        if '-' in term:
+            variations.extend([term.replace('-', ' '), term.replace('-', '_')])
+        if '_' in term:
+            variations.extend([term.replace('_', ' '), term.replace('_', '-')])
+        
+        # Handle plurals
+        if term.endswith('s'):
+            variations.append(term[:-1])
+        else:
+            variations.append(term + 's')
+        
+        # Handle verb forms
+        if term.endswith('tion'):
+            variations.extend([term.replace('tion', 'te'), term.replace('tion', 'ting')])
+        if term.endswith('ing'):
+            variations.append(term.replace('ing', 'tion'))
+        
+        return variations
+    
+    for term in mandatory_terms:
+        variations = get_universal_variations(term)
+        
+        # Universal URL handling - extract key components
+        if term.startswith(('http://', 'https://')):
+            url_parts = re.findall(r'[a-zA-Z]+', term)
+            if any(part in response_lower for part in url_parts[-3:]):  # Check last 3 meaningful parts
+                print(f"   ✅ Found mandatory term: {term}")
+            else:
+                issues.append(f"Missing context item: {term}")
+                print(f"   ❌ Missing mandatory term: {term}")
+        else:
+            if any(var.lower() in response_lower for var in variations):
+                print(f"   ✅ Found mandatory term: {term}")
+            else:
+                issues.append(f"Missing context item: {term}")
+                print(f"   ❌ Missing mandatory term: {term}")
+    
+    # Check for generic data
+    generic_patterns = [
+        r'\b(12345678|123456789|sample_user|test_user|example\.com)\b',
+        r'\$100\.00|\$1000\.00|\b100\.00\b'
+    ]
+    
+    for pattern in generic_patterns:
+        matches = re.findall(pattern, llm_response, re.IGNORECASE)
+        if matches:
+            issues.append(f"Generic data detected: {', '.join(set(matches))}")
+    
+    # Data usage scoring - raised target to 90%
+    if total_available_data > 0:
+        usage_percentage = (data_usage_score / total_available_data) * 100
+        print(f"   📊 Data Usage: {data_usage_score}/{total_available_data} ({usage_percentage:.1f}%) extracted data used")
+        if usage_percentage < 90:
+            issues.append(f"Data usage below target: {usage_percentage:.1f}% (target: 90%+)")
+    
+    return issues

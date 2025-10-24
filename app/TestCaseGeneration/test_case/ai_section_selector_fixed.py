@@ -3,7 +3,7 @@ AI-Based Section Selector for Test Case Generation - FIXED VERSION
 Uses LLM to intelligently select relevant sections from documents
 """
 
-from app.ModelAdapter.azure.views import azure_adapter_view
+# REMOVED: Direct OpenAI import - now using APIM only
 import json
 import re
 from .dynamic_helpers import _extract_context_terms, _split_document_into_sections, _calculate_section_relevance, _validate_sections_against_context, _generate_dynamic_prompt
@@ -22,10 +22,10 @@ def ai_select_relevant_sections(full_document_text: str, context: str = "") -> l
         print("❌ [AI_SELECTOR_DEBUG] No document content - creating dynamic default sections")
         return _create_dynamic_default_sections(context, full_document_text)
     
-    # Truncate large documents
+    # Process large documents in intelligent chunks
     if len(full_document_text) > 8000:
-        print(f"✂️ [AI_SELECTOR_DEBUG] Truncating document from {len(full_document_text)} to 8000 chars")
-        full_document_text = full_document_text[:8000] + "... [content truncated]"
+        print(f"📄 [AI_SELECTOR_DEBUG] Large document detected ({len(full_document_text)} chars) - using chunk processing")
+        return _process_document_in_chunks(full_document_text, context)
     
     try:
         import time
@@ -41,14 +41,23 @@ def ai_select_relevant_sections(full_document_text: str, context: str = "") -> l
         domain, domain_scores = universal_adapter.analyze_context_domain(context, full_document_text)
         print(f"   Detected domain: {domain} (scores: {domain_scores})")
         
-        # Optimized context extraction with caching
-        context_hash = optimizer.get_context_hash(context, full_document_text[:500])
-        context_terms = optimizer.cached_context_extraction(context_hash, context)
-        print(f"   Extracted terms: {context_terms[:10]}..." if len(context_terms) > 10 else f"   Extracted terms: {context_terms}")
+        # Enhanced context extraction with OpenAI (with fallback)
+        try:
+            context_terms = _extract_context_with_openai(context, full_document_text[:1000])
+            print(f"   AI-extracted terms: {context_terms[:10]}..." if len(context_terms) > 10 else f"   AI-extracted terms: {context_terms}")
+        except Exception as e:
+            print(f"   AI context extraction failed: {e}, using fallback")
+            context_terms = _extract_context_terms(context)
+            print(f"   Fallback terms: {context_terms[:10]}..." if len(context_terms) > 10 else f"   Fallback terms: {context_terms}")
         
-        # Extract testable entities
-        testable_entities = universal_adapter.extract_testable_entities(context, full_document_text[:1000])
-        print(f"   Testable entities: {testable_entities[:5]}...")
+        # Extract testable entities with enhanced analysis (with fallback)
+        try:
+            testable_entities = _extract_testable_entities_with_openai(context, full_document_text[:1000])
+            print(f"   AI-extracted testable entities: {testable_entities[:5]}...")
+        except Exception as e:
+            print(f"   AI entity extraction failed: {e}, using fallback")
+            testable_entities = universal_adapter.extract_testable_entities(context, full_document_text[:1000])
+            print(f"   Fallback entities: {testable_entities[:5]}...")
         
         prompt = f"""
 DYNAMIC DOCUMENT ANALYSIS REQUEST #{unique_id}
@@ -76,7 +85,8 @@ Return sections in JSON format:
         print(f"🤖 [AI_SELECTOR_DEBUG] Sending dynamic analysis request #{unique_id}")
         print(f"   Prompt length: {len(prompt)} chars")
         
-        ai_response = azure_adapter_view(prompt)
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        ai_response = apim_adapter_view(prompt)
         
         print(f"📝 [AI_SELECTOR_DEBUG] AI Response received")
         print(f"   Response length: {len(ai_response) if ai_response else 0} chars")
@@ -118,6 +128,82 @@ Return sections in JSON format:
         print(f"   Traceback: {traceback.format_exc()}")
         return _dynamic_intelligent_parsing(full_document_text, context)
 
+def _process_document_in_chunks(full_document_text: str, context: str) -> list:
+    """Process large documents in intelligent chunks without data loss"""
+    print(f"📄 [CHUNK_PROCESSING] Starting intelligent chunking for {len(full_document_text)} chars")
+    
+    # Split document into logical sections first
+    sections = _split_document_into_sections(full_document_text)
+    print(f"   Found {len(sections)} logical sections")
+    
+    all_relevant_sections = []
+    chunk_size = 6000  # Optimal size for APIM processing
+    
+    # Process sections in chunks
+    current_chunk = ""
+    current_sections = []
+    
+    for section in sections:
+        section_text = f"{section['heading']}\n{section['content']}"
+        
+        # If adding this section exceeds chunk size, process current chunk
+        if len(current_chunk + section_text) > chunk_size and current_chunk:
+            chunk_sections = _process_single_chunk(current_chunk, context, current_sections)
+            all_relevant_sections.extend(chunk_sections)
+            current_chunk = section_text
+            current_sections = [section]
+        else:
+            current_chunk += "\n\n" + section_text
+            current_sections.append(section)
+    
+    # Process final chunk
+    if current_chunk:
+        chunk_sections = _process_single_chunk(current_chunk, context, current_sections)
+        all_relevant_sections.extend(chunk_sections)
+    
+    print(f"✅ [CHUNK_PROCESSING] Processed {len(sections)} sections, found {len(all_relevant_sections)} relevant")
+    return all_relevant_sections
+
+def _process_single_chunk(chunk_text: str, context: str, sections: list) -> list:
+    """Process a single chunk with OpenAI"""
+    try:
+        context_terms = _extract_context_terms(context)
+        
+        prompt = f"""
+ANALYZE DOCUMENT CHUNK FOR TEST CASE GENERATION
+
+CONTEXT: {context}
+KEY TERMS: {', '.join(context_terms[:10])}
+
+DOCUMENT CHUNK:
+{chunk_text}
+
+TASK: Identify sections relevant for test case generation.
+Return JSON: [{{"heading": "section name", "content": "relevant content", "confidence_score": 85, "test_types": ["functional"]}}]
+"""
+        
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        response = apim_adapter_view(prompt)
+        
+        parsed_sections = _parse_ai_response_enhanced(response)
+        if parsed_sections:
+            return parsed_sections
+        
+        # Fallback: return sections with relevance scoring
+        relevant_sections = []
+        for section in sections:
+            relevance = _calculate_section_relevance(section, context_terms)
+            if relevance > 50:
+                section['confidence_score'] = relevance
+                section['test_types'] = ['functional']
+                relevant_sections.append(section)
+        
+        return relevant_sections
+        
+    except Exception as e:
+        print(f"⚠️ Chunk processing error: {e}")
+        return sections  # Return original sections as fallback
+
 def _create_universal_default_sections(context, document_text=""):
     """Create universal default sections that work for any domain"""
     # Analyze domain and extract entities
@@ -151,6 +237,83 @@ def _create_universal_default_sections(context, document_text=""):
     
     return sections
 
+def _extract_context_with_openai(context: str, document_preview: str) -> list:
+    """Extract context terms using OpenAI for better accuracy"""
+    print(f"\n🤖 [AI_CONTEXT] _extract_context_with_openai() CALLED")
+    print(f"   Input context length: {len(context)} chars")
+    print(f"   Document preview length: {len(document_preview)} chars")
+    
+    try:
+        prompt = f"""
+Extract key testable concepts from this business context:
+
+CONTEXT: {context}
+DOCUMENT PREVIEW: {document_preview}
+
+Extract the most important terms for test case generation:
+1. Business entities (what gets tested)
+2. User actions (what users do) 
+3. System processes (what system does)
+4. Technical components
+5. Business rules
+
+Return as comma-separated list of 15 most important terms.
+"""
+        
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        response = apim_adapter_view(prompt)
+        
+        if response:
+            print(f"✅ [AI_CONTEXT] OpenAI response received: {len(response)} chars")
+            # Parse comma-separated terms
+            terms = [term.strip().lower() for term in response.split(',') if term.strip()]
+            print(f"📋 [AI_CONTEXT] Extracted {len(terms)} terms: {terms[:5]}...")
+            return terms[:15]  # Return top 15 terms
+        else:
+            print(f"⚠️ [AI_CONTEXT] Empty response from OpenAI")
+        
+    except Exception as e:
+        print(f"❌ [AI_CONTEXT] OpenAI context extraction error: {e}")
+    
+    # Fallback to regex method
+    print(f"🔄 [AI_CONTEXT] Falling back to regex method")
+    fallback_terms = _extract_context_terms(context)
+    print(f"📋 [AI_CONTEXT] Fallback extracted {len(fallback_terms)} terms")
+    return fallback_terms
+
+def _extract_testable_entities_with_openai(context: str, document_text: str) -> list:
+    """Extract testable entities using OpenAI for better accuracy"""
+    try:
+        prompt = f"""
+From this business context, identify specific testable entities:
+
+CONTEXT: {context}
+DOCUMENT: {document_text}
+
+Identify:
+1. User workflows that need testing
+2. Business processes requiring validation
+3. System integrations to verify
+4. Data validations needed
+5. Security controls to test
+
+Return as comma-separated list of specific, testable items.
+"""
+        
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        response = apim_adapter_view(prompt)
+        
+        if response:
+            entities = [entity.strip().lower() for entity in response.split(',') if entity.strip()]
+            return entities[:10]  # Return top 10 entities
+        
+    except Exception as e:
+        print(f"OpenAI entity extraction error: {e}")
+    
+    # Fallback to universal adapter
+    return universal_adapter.extract_testable_entities(context, document_text)
+
+def _create_dynamic_default_sections(context, document_text=""):
     """Legacy fallback - use universal version instead"""
     return _create_universal_default_sections(context, document_text)
 

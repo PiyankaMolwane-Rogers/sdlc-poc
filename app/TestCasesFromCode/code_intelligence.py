@@ -129,6 +129,39 @@ class AdvancedCodeAnalyzer:
                 'estimated_test_cases': self._estimate_test_cases_needed(func_body)
             })
         
+        # Java method extraction
+        java_method_pattern = r'(?:public|private|protected)?\s*(?:static)?\s*\w+\s+(\w+)\s*\((.*?)\)\s*\{'
+        for match in re.finditer(java_method_pattern, code):
+            func_name = match.group(1)
+            params_str = match.group(2)
+            func_body = self._extract_java_method_body(code, match.end())
+            
+            functions.append({
+                'name': func_name,
+                'parameters': self._parse_java_parameters(params_str),
+                'body': func_body,
+                'line_number': code[:match.start()].count('\n') + 1,
+                'complexity': self._calculate_function_complexity(func_body),
+                'has_return': 'return ' in func_body,
+                'has_exceptions': 'throw ' in func_body or 'catch ' in func_body,
+                'calls_other_functions': self._find_function_calls(func_body),
+                'estimated_test_cases': self._estimate_test_cases_needed(func_body)
+            })
+        
+        # If no functions found, create a generic function for the entire code
+        if not functions:
+            functions.append({
+                'name': 'main_code_block',
+                'parameters': [],
+                'body': code,
+                'line_number': 1,
+                'complexity': self._calculate_function_complexity(code),
+                'has_return': 'return ' in code,
+                'has_exceptions': any(keyword in code for keyword in ['try:', 'except:', 'raise', 'throw', 'catch']),
+                'calls_other_functions': self._find_function_calls(code),
+                'estimated_test_cases': self._estimate_test_cases_needed(code)
+            })
+        
         return functions
     
     def _extract_classes(self, code: str) -> List[Dict[str, Any]]:
@@ -346,6 +379,41 @@ class AdvancedCodeAnalyzer:
                 break
         
         return '\n'.join(body_lines)
+    
+    def _extract_java_method_body(self, code: str, start_pos: int) -> str:
+        """Extract Java method body using brace matching"""
+        remaining_code = code[start_pos:]
+        brace_count = 1
+        body_end = 0
+        
+        for i, char in enumerate(remaining_code):
+            if char == '{':
+                brace_count += 1
+            elif char == '}':
+                brace_count -= 1
+                if brace_count == 0:
+                    body_end = i
+                    break
+        
+        return remaining_code[:body_end] if body_end > 0 else remaining_code[:500]
+    
+    def _parse_java_parameters(self, params_str: str) -> List[Dict[str, str]]:
+        """Parse Java method parameters"""
+        if not params_str.strip():
+            return []
+        
+        params = []
+        for param in params_str.split(','):
+            param = param.strip()
+            parts = param.split()
+            if len(parts) >= 2:
+                param_type = parts[0]
+                param_name = parts[1]
+                params.append({'name': param_name, 'type': param_type})
+            elif len(parts) == 1:
+                params.append({'name': parts[0], 'type': 'unknown'})
+        
+        return params
     
     def _parse_parameters(self, params_str: str) -> List[Dict[str, str]]:
         """Parse function parameters"""

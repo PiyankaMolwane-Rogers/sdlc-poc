@@ -49,11 +49,12 @@ DETAILED STEP FORMAT REQUIREMENTS:
 CONTEXT TO ANALYZE: {context}
 
 🌐 CRITICAL CONTEXT ANALYSIS:
-- CAREFULLY analyze the context for specific language requirements (English, French, bilingual)
-- If context mentions "English and French" or "bilingual" - generate test cases for BOTH languages
-- If context specifies language preferences - follow them exactly
-- If context contains action commands (e.g., "generate in French") - execute them precisely
-- Context requirements OVERRIDE default prompt instructions
+- CAREFULLY analyze the context for domain-specific requirements (financial, healthcare, etc.)
+- If context mentions specific business domain - generate test cases using domain terminology
+- If context specifies compliance requirements (HIPAA, PCI, SOX) - include compliance test cases
+- If context contains integration points - generate integration test scenarios
+- If context mentions performance/security requirements - include non-functional test cases
+- Context requirements and domain expertise OVERRIDE default prompt instructions
 
 HLD DOCUMENT CONTENT TO PROCESS:
 {content}

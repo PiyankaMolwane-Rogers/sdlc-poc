@@ -1,13 +1,12 @@
 from flask import Flask, jsonify, request
 from app import app
+from app.logger_config import app_logger, log_function_entry, log_function_exit, log_error, log_api_request, log_api_response
 import json
 import os, shutil
 import uuid
 import time
 
-import openai
-# from app.AutomationScriptGeneration.automation_script_generation.views import automation_script_generation_view
-# from app.TestDataGenerationOpenProject.test_data_generation.views import test_data_generation_view
+# All OpenAI calls now go through APIM only
 from app.config import CONFIG
 from app.utils import json_message_response, json_response
 from app.TestCaseScenarioGeneration.test_care_scenario.views import test_case_scenario_generation_view
@@ -23,26 +22,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import urllib.parse
 
-# Secure OpenAI initialization
-def init_openai_client():
-    """Initialize OpenAI client securely"""
-    azure_config = CONFIG.get('AZURE_OPENAI', {})
-    
-    # Validate required credentials
-    required_keys = ['API_KEY', 'API_BASE', 'API_TYPE', 'API_VERSION']
-    for key in required_keys:
-        if not azure_config.get(key):
-            raise ValueError(f"Missing Azure OpenAI configuration: {key}")
-    
-    openai.api_key = azure_config['API_KEY']
-    openai.api_base = azure_config['API_BASE']
-    openai.api_type = azure_config['API_TYPE']
-    openai.api_version = azure_config['API_VERSION']
-    
-    print("✓ OpenAI client initialized securely")
-
-# Initialize on import
-init_openai_client()
+# Note: All OpenAI calls go through APIM only via ModelAdapter
 
 # Database model for config
 Base = declarative_base()
@@ -61,7 +41,7 @@ def dbSession():
         DB_HOSTNAME = db_config.get('DB_HOSTNAME', "")
         DB_PORT = db_config.get('DB_PORT', "5432")
         DB_NAME = db_config.get('DB_NAME', "")
-        DB_USER_NAME = db_config.get('DB_user', "")
+        DB_USER_NAME = db_config.get('DB_USER', "")
         
         # Validate required parameters
         if not all([DOC_DB_PASSWORD, DB_HOSTNAME, DB_NAME, DB_USER_NAME]):
@@ -70,7 +50,7 @@ def dbSession():
             if not DOC_DB_PASSWORD: missing.append("DOC_DB_PASSWORD")
             if not DB_HOSTNAME: missing.append("DB_HOSTNAME")
             if not DB_NAME: missing.append("DB_NAME")
-            if not DB_USER_NAME: missing.append("DB_USER_NAME/DB_user")
+            if not DB_USER_NAME: missing.append("DB_USER_NAME")
             print(f"Missing parameters: {', '.join(missing)}")
             raise ValueError("Missing database connection parameters")
         
@@ -208,23 +188,42 @@ def getPromptConfig(tenantId, generation_document_type):
 # Health Check API with processing capabilities
 @app.route('/health', methods=['GET'])
 def health():
-    print("Testing api health success")
-    return jsonify({
-        "status": "healthy",
-        "version": "2.0.0",
-        "capabilities": smart_config.get_health_info()['current_limits'],
-        "smart_optimization": smart_config.get_health_info(),
-        "supported_formats": ["PDF", "Word", "Excel", "Text", "Code"],
-        "processing_modes": ["automatic_smart", "light_mode_auto", "chunked", "async"],
-        "endpoints": {
-            "test_case_scenario": "/generate/test_case_scenario",
-            "test_case_gen": "/generate/test_case_gen",
-            "test_cases_from_code": "/generate/test_cases_from_code",
-            "pdf_img_txt_analysis": "/generate/pdf_img_txt_analysis",
-            "async_processing": "/generate/test_case_scenario/async",
-            "status_check": "/generate/test_case_scenario/status/{job_id}"
+    log_api_request('/health', 'GET')
+    app_logger.info("Health check requested")
+    
+    try:
+        # Import and use the enhanced health check
+        from app.health_check import health_check
+        return health_check()
+        
+    except ImportError:
+        # Fallback to basic health check if enhanced version not available
+        health_data = {
+            "status": "healthy",
+            "version": "2.0.0",
+            "capabilities": smart_config.get_health_info()['current_limits'],
+            "smart_optimization": smart_config.get_health_info(),
+            "supported_formats": ["PDF", "Word", "Excel", "Text", "Code"],
+            "processing_modes": ["automatic_smart", "light_mode_auto", "chunked", "async"],
+            "endpoints": {
+                "test_case_scenario": "/generate/test_case_scenario",
+                "test_case_gen": "/generate/test_case_gen",
+                "test_cases_from_code": "/generate/test_cases_from_code",
+                "pdf_img_txt_analysis": "/generate/pdf_img_txt_analysis",
+                "async_processing": "/generate/test_case_scenario/async",
+                "status_check": "/generate/test_case_scenario/status/{job_id}"
+            }
         }
-    })
+        
+        app_logger.info("Health check successful")
+        log_api_response('/health', 200)
+        return jsonify(health_data)
+        
+    except Exception as e:
+        log_error("health", e)
+        app_logger.error(f"Health check failed: {e}")
+        log_api_response('/health', 500)
+        return jsonify({"status": "unhealthy", "error": str(e)}), 500
 
 # API Documentation
 @app.route('/api/docs', methods=['GET'])
@@ -404,18 +403,32 @@ def format_nodejs_response(data, version_type, processing_info=None):
 
 def validate_nodejs_input(json_data):
     """Validate input parameters from Node.js/Angular"""
+    print(f"\n🔍 [VALIDATION] validate_nodejs_input() CALLED")
+    print(f"📋 [VALIDATION] Input data keys: {list(json_data.keys()) if json_data else 'None'}")
+    
     required_fields = ['tenantId']
-    input_sources = ['azure_blob_url', 's3_url', 'user_stories', 'hld_document']
+    input_sources = ['azure_blob_url', 's3_url', 'user_stories', 'hld_document', 'test_scenario']
+    print(f"📏 [VALIDATION] Required fields: {required_fields}")
+    print(f"📏 [VALIDATION] Input sources: {input_sources}")
     
     # Check required fields
+    print(f"🔍 [VALIDATION] Checking required fields...")
     for field in required_fields:
         if field not in json_data:
+            print(f"❌ [VALIDATION] Missing required field: {field}")
             return False, f"Missing required field: {field}"
+    print(f"✅ [VALIDATION] All required fields present")
     
     # Check at least one input source
+    print(f"🔍 [VALIDATION] Checking input sources...")
+    present_sources = [field for field in input_sources if field in json_data and json_data[field]]
+    print(f"📋 [VALIDATION] Present sources: {present_sources}")
+    
     if not any(field in json_data and json_data[field] for field in input_sources):
+        print(f"❌ [VALIDATION] No valid input sources found")
         return False, f"At least one input source required: {', '.join(input_sources)}"
     
+    print(f"✅ [VALIDATION] Validation successful")
     return True, "Valid input"
 
 def convert_azure_url(url):
@@ -435,9 +448,16 @@ def auto_detect_processing_mode(file_url, user_stories, context, tenant_id=1):
     if file_url and file_url != 'NA' and isinstance(file_url, str) and (file_url.startswith('https://') or file_url.startswith('azure://')):
         if file_url.startswith('https://'):
             file_size, _ = validate_file_size(file_url, tenant_id)
-        # For azure:// URLs, assume reasonable size for now
+        # For azure:// URLs, try to get actual file size
         elif file_url.startswith('azure://'):
-            file_size = 1024 * 1024  # Assume 1MB for azure:// URLs
+            try:
+                # Try to get actual file size from Azure blob
+                from app.azure_blob_utils import get_blob_size
+                file_size = get_blob_size(file_url)
+                if file_size == 0:  # Fallback if size detection fails
+                    file_size = 1024 * 1024  # 1MB fallback
+            except Exception:
+                file_size = 1024 * 1024  # 1MB fallback
     
     # Get smart limits for this specific scenario
     smart_limits = smart_config.get_smart_limits(
@@ -464,23 +484,44 @@ def auto_detect_processing_mode(file_url, user_stories, context, tenant_id=1):
 # API 1: Test Case Scenario Generation
 @app.route('/generate/test_case_scenario', methods=['POST'])
 def test_case_scenario():
+    import time as time_module
+    start_time = time_module.time()
     try:
-        print("\n" + "="*50)
-        print("Test Case Scenario Generation API CALLED")
-        print("="*50)
+        print("\n" + "="*80)
+        print("🚀 [MAIN_API] test_case_scenario() ENTRY POINT")
+        print("="*80)
+        print(f"⏰ [MAIN_API] Start time: {time_module.strftime('%H:%M:%S')}")
+        
+        log_api_request('/generate/test_case_scenario', 'POST')
+        app_logger.info("=" * 50)
+        app_logger.info("Test Case Scenario Generation API CALLED")
+        app_logger.info("=" * 50)
+        
+        log_function_entry("test_case_scenario")
         
         # Input validation
+        print(f"📥 [MAIN_API] Validating request format...")
         if not request.is_json:
+            print(f"❌ [MAIN_API] Invalid content type - not JSON")
+            app_logger.error("Invalid content type - must be application/json")
             return json_message_response(False, 400, "Content-Type must be application/json")
+        print(f"✅ [MAIN_API] Request format valid - JSON detected")
         
         json_data = request.get_json()
+        print(f"📋 [MAIN_API] Extracting JSON payload...")
         if not json_data:
+            print(f"❌ [MAIN_API] Empty JSON payload received")
+            app_logger.error("Empty JSON payload received")
             return json_message_response(False, 400, "Empty JSON payload")
-        print(f"\n=== DEBUG: RECEIVED REQUEST ===")
-        print(f"JSON data keys: {list(json_data.keys())}")
-        print(f"JSON data values: {json_data}")
-        print(f"Request headers: {dict(request.headers)}")
-        print(f"================================\n")
+        print(f"✅ [MAIN_API] JSON payload extracted successfully")
+        print(f"📊 [MAIN_API] JSON keys: {list(json_data.keys())}")
+        print(f"📏 [MAIN_API] JSON size: {len(str(json_data))} chars")
+            
+        app_logger.info("=== REQUEST DEBUG ===")
+        app_logger.info(f"JSON data keys: {list(json_data.keys())}")
+        app_logger.debug(f"JSON data values: {json_data}")
+        app_logger.debug(f"Request headers: {dict(request.headers)}")
+        app_logger.info("===================")
         
         # Enhanced input validation
         is_valid, validation_msg = validate_nodejs_input(json_data)
@@ -489,13 +530,14 @@ def test_case_scenario():
         for key in ['context', 'user_stories', 'requirements']:
             if key in json_data and isinstance(json_data[key], str):
                 json_data[key] = json_data[key][:10000]  # Limit input size
-        print(f"\n=== DEBUG: VALIDATION ===")
-        print(f"Validation result: {is_valid}")
-        print(f"Validation message: {validation_msg}")
-        print(f"========================\n")
+        app_logger.info("=== VALIDATION ===")
+        app_logger.info(f"Validation result: {is_valid}")
+        app_logger.info(f"Validation message: {validation_msg}")
+        app_logger.info("=================")
         
         if not is_valid:
-            print(f"❌ VALIDATION FAILED: {validation_msg}")
+            app_logger.error(f"VALIDATION FAILED: {validation_msg}")
+            log_api_response('/generate/test_case_scenario', 400, time_module.time() - start_time)
             return json_message_response(False, 400, {
                 "error": "Invalid input",
                 "message": validation_msg,
@@ -508,11 +550,12 @@ def test_case_scenario():
         tenantId = json_data.get('tenantId', 1)
         model = json_data.get('model', 'gpt')  # LLM model from Angular
         
-        print(f"🎯 Tenant ID: {tenantId}, Model: {model}")
+        app_logger.info(f"Tenant ID: {tenantId}, Model: {model}")
         
         generation_document_type = "test_case_scenario"
         config = getPromptConfig(tenantId, generation_document_type)
-        print("test_case_scenario config:", config)
+        app_logger.info(f"Test case scenario config keys: {list(config.keys()) if config else 'None'}")
+        app_logger.debug(f"Config details: {config}")
         
         # Handle X-Upload-Details header (Node.js file upload metadata)
         pdf_dict = request.headers.get('X-Upload-Details')
@@ -529,7 +572,6 @@ def test_case_scenario():
         if 'azure_blob_url' in json_data:
             file_url = json_data['azure_blob_url']
             pdf_names = pdf_name_data.get("azure_blob_url", [""])
-            print(f"✓ Found Azure Blob URL: {file_url}")
         elif 's3_url' in json_data:  # Support legacy s3_url field
             file_url = json_data['s3_url']
             # Handle both string and list formats
@@ -538,15 +580,12 @@ def test_case_scenario():
             pdf_names = pdf_name_data.get("s3_url", [""])
             # Convert azure:// URL if needed
             file_url = convert_azure_url(file_url)
-            print(f"✓ Found S3 URL (legacy): {file_url}")
         elif 'user_stories' in json_data:
             user_stories = json_data['user_stories']
             pdf_names = pdf_name_data.get("user_stories", [""])
-            print(f"✓ Found User Stories: {len(str(user_stories))} chars")
         elif 'hld_document' in json_data:  # Alternative field name
             file_url = json_data['hld_document']
             pdf_names = pdf_name_data.get("hld_document", [""])
-            print(f"✓ Found HLD Document: {file_url}")
         else:
             file_url = 'NA'
             pdf_names = [""]
@@ -557,8 +596,6 @@ def test_case_scenario():
         if requirements:
             context = f"{context}\n{requirements}" if context else requirements
         
-        print(f"Context length: {len(context)} chars")
-        
         # Ensure file_url is string for processing
         if isinstance(file_url, list) and len(file_url) > 0:
             file_url = file_url[0]
@@ -568,23 +605,15 @@ def test_case_scenario():
         
         # Use smart-determined light mode (no manual override needed)
         light_mode = processing_info['light_mode']
-        print(f"🤖 Smart mode decision: {'Light Mode' if light_mode else 'Standard Mode'} (automatic)")
-        
-        if light_mode:
-            print(f"🚀 Light mode enabled (Auto: {processing_info['light_mode']}, Manual: {json_data.get('light_mode', False)})")
-        
-        print(f"📊 Processing Info: File size: {processing_info['file_size']/1024/1024:.1f}MB, Text: {processing_info['text_length']} chars, Est. time: {processing_info['estimated_time']:.0f}s")
         
         # Determine processing type based on input
         if file_url and file_url != 'NA':
             version_type = 'hld'
             processing_source = file_url
-            print(f"📄 Processing HLD document: {version_type}")
         elif user_stories and user_stories != 'NA':
             version_type = 'user_story'
             processing_source = user_stories
             file_url = user_stories  # For compatibility
-            print(f"📝 Processing User Stories: {version_type}")
         else:
             return json_message_response(False, 400, "No valid input provided. Please provide either 'azure_blob_url' or 'user_stories'")
             
@@ -614,8 +643,7 @@ def test_case_scenario():
                     "file_size_mb": round(file_size/1024/1024, 1),
                     "max_allowed_mb": MAX_FILE_SIZE/1024/1024,
                     "suggestion": "Try enabling light_mode=true or use the async endpoint"
-                })
-            print(f"📏 File validation: {file_size/1024/1024:.1f}MB, Chunking: {use_chunking}")   
+                })   
         if not os.path.exists(app.config.get('MODEL_TEMP_FOLDER')):
             os.makedirs(app.config.get('MODEL_TEMP_FOLDER'))
         
@@ -648,7 +676,6 @@ def test_case_scenario():
             
             # Use timeout wrapper for large file processing (Windows compatible)
             import threading
-            import time
             
             def run_with_timeout():
                 result = {'response': None, 'error': None}
@@ -692,8 +719,6 @@ def test_case_scenario():
                 if response is None:
                     return json_message_response(False, 408, f"Processing timeout. File too large or complex. Try using light_mode=true")
                 
-                print(f"✓ Response received from view function")
-                
                 # Format response for Node.js compatibility
                 if isinstance(response, dict) and 'data' in response:
                     formatted_response = format_nodejs_response(
@@ -705,10 +730,8 @@ def test_case_scenario():
                 
                 return response
             except Exception as processing_error:
-                print(f"Processing error: {processing_error}")
                 raise processing_error
         except Exception as view_error:
-            print(f"Error in test_case_scenario_generation_view: {view_error}")
             
             # Enhanced error handling with suggestions
             error_msg = str(view_error).lower()
@@ -749,10 +772,11 @@ def test_case_scenario():
             except Exception as cleanup_error:
                 print(f"⚠ Cleanup warning: {cleanup_error}")
     except ValueError as e:
-        print(f"Validation error: {e}")
         return json_message_response(False, 400, str(e))
     except Exception as e:
-        print(f"Unexpected error in test_case_scenario API: {e}")
+        log_error("test_case_scenario", e)
+        app_logger.error(f"Unexpected error in test_case_scenario API: {e}")
+        log_api_response('/generate/test_case_scenario', 500, time_module.time() - start_time)
         # Log full error for debugging but don't expose to client
         
         # Enhanced error handling with Node.js compatibility
@@ -823,7 +847,6 @@ def test_case_scenario_async():
         return test_case_scenario()
         
     except Exception as e:
-        print(f"Async job error: {type(e).__name__}")
         return json_message_response(False, 500, "Failed to queue async job")
 
 # Job status endpoint
@@ -844,7 +867,6 @@ def test_case_scenario_status(job_id):
         })
         
     except Exception as e:
-        print(f"Job status error: {type(e).__name__}")
         return json_message_response(False, 500, "Failed to check job status")
 
 # API 2: Test Case Generation
@@ -913,6 +935,11 @@ def test_case_gen():
         # Handle test scenario
         elif 'test_scenario' in json_data:
             test_scenario = json_data['test_scenario']
+            # Handle both string and list formats for test_scenario
+            if isinstance(test_scenario, list) and len(test_scenario) > 0:
+                azure_url = test_scenario[0]  # Extract URL from list
+            elif isinstance(test_scenario, str):
+                azure_url = test_scenario  # Use string directly
             pdf_names = pdf_name_data.get("test_scenario", [""])
             
         context = json_data.get('context', '')

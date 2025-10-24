@@ -44,8 +44,8 @@ class KeyVaultManager:
             self.client = SecretClient(vault_url=vault_url, credential=credential)
             
             # Test connection
-            self._test_connection()
-            logger.info("✅ Key Vault client initialized successfully")
+            # self._test_connection()
+            logger.info("✅ Key Vault client initialized successfully (connection will be tested on first use)")
             
         except Exception as e:
             logger.error(f"❌ Key Vault initialization failed: {e}")

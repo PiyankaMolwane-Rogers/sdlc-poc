@@ -8,7 +8,8 @@ import app.config as config
 from app.utils.enhanced_cache import enhanced_cache
 from app.utils.enterprise_smart_cache import enterprise_cache
 import time
-import openai
+from datetime import datetime
+
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +31,12 @@ def enhanced_gpt_inference(input_prompt, force_detailed=True, custom_params=None
         print(f"   ⚠️ Prompt truncated from {original_length} to {len(input_prompt)} chars")
     
     # Enhanced parameters for detailed output
-    azure_openai_config = config.CONFIG.get('AZURE_OPENAI', {})
-    print(f"   Azure config loaded: {list(azure_openai_config.keys())}")
+    apim_config = config.CONFIG.get('APIM', {})
+    print(f"   APIM config loaded: {list(apim_config.keys())}")
     
     # Default detailed parameters
     detailed_params = {
-        "engine": azure_openai_config.get('API_ENGINE'),
+        "engine": apim_config.get('DEPLOYMENT', 'gpt-4o'),
         "temperature": 0.1,  # Slightly higher for more detailed responses
         "max_tokens": 12000,  # Increased for detailed output
         "top_p": 0.2,  # Slightly higher for more variety in detailed responses
@@ -90,19 +91,24 @@ def enhanced_gpt_inference(input_prompt, force_detailed=True, custom_params=None
             print(f"   🚀 Making OpenAI API call (attempt {retries + 1})")
             print(f"   API params: {detailed_params}")
             
-            resp = openai.ChatCompletion.create(
-                messages=messages_prompt,
-                **detailed_params
-            )
+            # Check if APIM is configured
+            apim_base = apim_config.get('BASE_URL')
+            apim_key = apim_config.get('SUBSCRIPTION_KEY')
             
-            print(f"   ✅ API call successful")
+            # Use APIM instead of direct OpenAI
+            from app.ModelAdapter.azure.apim_views import apim_gpt_inference
             
-            if not hasattr(resp, 'choices') or not resp.choices:
-                raise ValueError("Invalid API response format")
-                
-            resp_t = resp.choices[0].message.content
+            print(f"🔄 Enhanced APIM call")
+            
+            # Convert messages to single prompt for APIM
+            combined_prompt = messages_prompt[1]['content']  # User message
+            
+            resp_t = apim_gpt_inference(combined_prompt)
+            
+            print(f"   ✅ APIM call successful")
+            
             if not resp_t:
-                logger.warning("Empty response content from API")
+                logger.warning("Empty response content from APIM")
                 return ""
             
             # Store in enhanced cache with parameters
@@ -148,9 +154,9 @@ def enhanced_azure_adapter_view(prompt_input, version_type="hld", force_detailed
             }
         
         # Enhanced parameters for detailed output
-        azure_openai_config = config.CONFIG.get('AZURE_OPENAI', {})
+        apim_config = config.CONFIG.get('APIM', {})
         detailed_params = {
-            "engine": azure_openai_config.get('API_ENGINE'),
+            "engine": apim_config.get('DEPLOYMENT', 'gpt-4o'),
             "temperature": 0.1,
             "max_tokens": 12000,
             "top_p": 0.2,

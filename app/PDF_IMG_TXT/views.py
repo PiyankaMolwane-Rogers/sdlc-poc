@@ -71,8 +71,18 @@ def pdf_img_txt(pdf_path, target_heading, prompt_config):
             print(f"Using requirements headings from the document")
         elif target_heading not in data:
             print(f"Target heading '{target_heading}' not found in PDF")
-            response = {'generated_markdown': f"Target heading '{target_heading}' not found in PDF. Available headings: {list(data.keys())}"}
-            return jsonify({"output_response": response})
+            # Check if data contains actual content (fuzzy match worked)
+            if data and any(len(info.get('paragraphs', '')) > 100 for info in data.values()):
+                # Fuzzy matching worked and we have real content, continue processing
+                print(f"Fuzzy matching provided content, continuing with analysis")
+            else:
+                # Check if data contains suggestion information
+                if len(data) == 1 and target_heading in data:
+                    # This means the utils function returned suggestion info
+                    response = {'generated_markdown': data[target_heading]['paragraphs']}
+                else:
+                    response = {'generated_markdown': f"Target heading '{target_heading}' not found in PDF. Available headings: {list(data.keys())}"}
+                return jsonify({"output_response": response})
         
         analysis = {}
         heading_number = 0
@@ -104,11 +114,15 @@ def pdf_img_txt(pdf_path, target_heading, prompt_config):
                 
             # Get text analysis
             try:
-                text_analysis = get_text_summary(prompt_config["prompt_text"], out_par, prompt_config)
-                print("Reading Text output : ", text_analysis[:100] + "..." if text_analysis and len(text_analysis) > 100 else text_analysis)
-                out_h_str = out_h_str + "\n" + (text_analysis or "")
+                 print("[LLM] Calling get_text_summary for paragraph analysis")
+                 print("[LLM] Prompt:", prompt_config["prompt_text"])
+                 print("[LLM] Input Text (first 200 chars):", out_par[:200])
+                 print("[LLM] Config:", prompt_config)
+                 text_analysis = get_text_summary(prompt_config["prompt_text"], out_par, prompt_config)
+                 print("[LLM] Text output : ", text_analysis[:100] + "..." if text_analysis and len(text_analysis) > 100 else text_analysis)
+                 out_h_str = out_h_str + "\n" + (text_analysis or "")
             except Exception as text_error:
-                print(f"Text analysis error: {type(text_error).__name__}")
+                print(f"[LLM] Text analysis error: {type(text_error).__name__}: {text_error}")
                 text_analysis = "Unable to analyze text content."
                 out_h_str = out_h_str + "\n" + text_analysis
             
@@ -117,16 +131,20 @@ def pdf_img_txt(pdf_path, target_heading, prompt_config):
             if "images" in info and info["images"] and len(info["images"]) > 0:
                 for image in info["images"]:
                     try:
-                        print("Image_path : ", image)
+                        print("[LLM] Image_path : ", image)
                         if os.path.exists(image):
+                            print("[LLM] Calling gpt4o_main for image analysis")
+                            print("[LLM] Prompt:", prompt_config["prompt_img"])
+                            print("[LLM] Image file:", image)
+                            print("[LLM] Config:", prompt_config)
                             img_analysis = gpt4o_main(prompt_config["prompt_img"], image, prompt_config)
-                            print("Reading Image output : ", img_analysis[:100] + "..." if img_analysis and len(img_analysis) > 100 else img_analysis)
+                            print("[LLM] Image output : ", img_analysis[:100] + "..." if img_analysis and len(img_analysis) > 100 else img_analysis)
                             image_num = image_num + 1
                             out_h_str = out_h_str + "\n" + (img_analysis or "")
                         else:
-                            print(f"Image file not found: {image}")
+                            print(f"[LLM] Image file not found: {image}")
                     except Exception as img_error:
-                        print(f"Image analysis error: {type(img_error).__name__}")
+                        print(f"[LLM] Image analysis error: {type(img_error).__name__}: {img_error}")
                         img_analysis = "Unable to analyze image content."
                         out_h_str = out_h_str + "\n" + img_analysis
                         
@@ -141,16 +159,19 @@ def pdf_img_txt(pdf_path, target_heading, prompt_config):
         
         # Final summary
         try:
-            print("Making Final Output Call")
+            print("[LLM] Making Final Output Call")
             if "prompt_final" in prompt_config and prompt_config["prompt_final"]:
+                print("[LLM] Prompt:", prompt_config["prompt_final"])
+                print("[LLM] Input Text (first 200 chars):", out_h_str[:200])
+                print("[LLM] Config:", prompt_config)
                 str_out = get_text_summary(prompt_config["prompt_final"], out_h_str, prompt_config)
-                print("Final output generated")
+                print("[LLM] Final output generated")
                 response = {'generated_markdown': str_out or out_h_str}
             else:
-                print("No prompt_final found in config, using raw output")
+                print("[LLM] No prompt_final found in config, using raw output")
                 response = {'generated_markdown': out_h_str}
         except Exception as final_error:
-            print(f"Final summary error: {type(final_error).__name__}")
+            print(f"[LLM] Final summary error: {type(final_error).__name__}: {final_error}")
             response = {'generated_markdown': out_h_str}
             
         return jsonify({"output_response": response})

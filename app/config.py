@@ -5,54 +5,54 @@ from collections import OrderedDict
 try:
     from dotenv import load_dotenv
     load_dotenv()
-    print("✓ Loaded .env file")
+    print("--- STEP 1: .env file loaded into environment ---")
 except ImportError:
     print("⚠ python-dotenv not installed, using system environment variables")
 
-# Azure Key Vault integration - MANUAL CONTROL
-# Set USE_KEYVAULT = True to enable Key Vault, False to use .env
-USE_KEYVAULT = os.getenv("USE_KEYVAULT", "false").lower() == "true"
+# Azure Key Vault integration is enabled automatically if AZURE_KEY_VAULT_URL is set.
+USE_KEYVAULT = bool(os.getenv("AZURE_KEY_VAULT_URL"))
+print(f"--- STEP 2: Checking for Key Vault configuration ---")
 
 if USE_KEYVAULT:
     try:
         from app.keyvault_config import get_config_value_from_keyvault
-        print("✅ Azure Key Vault integration enabled (manual)")
+        print("             -> Key Vault URL found. Key Vault integration is ENABLED.")
     except ImportError as e:
         print(f"❌ Key Vault libraries not installed: {e}")
-        print("🔄 Install: pip install azure-keyvault-secrets azure-identity")
+        print("🔄 To install, run: pip install azure-keyvault-secrets azure-identity")
         USE_KEYVAULT = False
         get_config_value_from_keyvault = None
 else:
-    print("📁 Using .env file configuration (Key Vault disabled)")
+    print("             -> Key Vault URL not found. Key Vault integration is DISABLED.")
     get_config_value_from_keyvault = None
 
 # Load client configuration
 try:
     from app.client_config import client_config
-    print("✓ Client config module loaded")
+    print("--- (Optional) Client config module loaded ---")
 except ImportError:
     client_config = None
-    print("⚠ Client config not available, using environment variables only")
+    print("--- (Optional) Client config not available, using environment variables only ---")
 
 def get_config_value(key, default="", required=False):
     """Securely get configuration value with Key Vault support"""
     
     value = default
-    source = "default"
+    source = "a default value"
     
     # Priority 1: Key Vault (if enabled)
     if USE_KEYVAULT and get_config_value_from_keyvault:
         kv_value = get_config_value_from_keyvault(key, None)
         if kv_value is not None:
             value = kv_value
-            source = "Key Vault"
+            source = "Azure Key Vault"
     
-    # Priority 2: Environment variables (.env file)
-    if source == "default":  # Only if not found in Key Vault
+    # Priority 2: Environment variables (.env file) - for non-secrets
+    if source == "a default value":
         env_value = os.getenv(key, default)
         if env_value != default:
             value = env_value
-            source = ".env"
+            source = ".env file"
     
     # Priority 3: Client config override (if available)
     if client_config:
@@ -63,93 +63,59 @@ def get_config_value(key, default="", required=False):
     
     # Validation for required fields
     if required and not value:
-        raise ValueError(f"Required configuration '{key}' is missing")
+        raise ValueError(f"❌ CRITICAL: Required configuration '{key}' is missing. Halting execution.")
     
-    # Never log sensitive values in production
-    if any(sensitive in key.upper() for sensitive in ['KEY', 'PASSWORD', 'SECRET', 'TOKEN']):
-        print(f"✓ Loaded {key}: [REDACTED] (from {source})")
-    else:
-        print(f"✓ Loaded {key}: {value} (from {source})")
+    # Show all values including sensitive ones
+    print(f"             -> SUCCESS: Loaded '{key}': '{value}' (from {source})")
     
     return value
 
-# Configuration Dictionary with secure defaults
+# Configuration Dictionary - All credentials from Key Vault/Environment
 CONFIG = {
-    # Azure OpenAI Configuration
+    # APIM Configuration (from Key Vault)
+    "APIM": {
+        "SUBSCRIPTION_KEY": get_config_value("APIM-SUBSCRIPTION-KEY-SECRET", required=True),
+        "ENDPOINT": get_config_value("APIM-ENDPOINT", required=True),
+        "DEPLOYMENT_ID": get_config_value("APIM-DEPLOYMENT-ID", "gpt-35-turbo"),
+        "API_PATH": "/deployments/{deployment-id}/chat/completions"
+    },
+    
+    # Legacy Azure OpenAI (Deprecated - Use APIM instead)
     "AZURE_OPENAI": {
         "API_TYPE": "azure",
-        "API_BASE": get_config_value("AZURE_OPENAI_API_BASE", "https://gpt-experiments.openai.azure.com/"),
-        "API_ENGINE": get_config_value("AZURE_OPENAI_API_ENGINE", "gpt-4-32k"),
-        "API_VERSION": get_config_value("AZURE_OPENAI_API_VERSION", "2023-03-15-preview"),
-        "API_KEY": get_config_value("AZURE_OPENAI_API_KEY", required=True)
+        "API_BASE": get_config_value("AZURE-OPENAI-API-BASE"),
+        "API_ENGINE": get_config_value("AZURE-OPENAI-API-ENGINE", "gpt-4-32k"),
+        "API_VERSION": get_config_value("AZURE-OPENAI-API-VERSION"),
+        "API_KEY": get_config_value("AZURE-OPENAI-API-KEY")
     },
 
-    # Azure Blob Storage Configuration
+    # Azure Blob Storage Configuration (from Key Vault) - Using Service Principal
     "AZURE_BLOB_CREDS": {
-        "AZURE_STORAGE_ACCOUNT_NAME": get_config_value("AZURE_STORAGE_ACCOUNT_NAME", required=True),
-        "AZURE_BLOB_CONTAINER_NAME": get_config_value("AZURE_BLOB_CONTAINER_NAME", required=True),
-        "AZURE_STORAGE_ACCOUNT_KEY": get_config_value("AZURE_STORAGE_ACCOUNT_KEY", required=True),
-        "AZURE_STORAGE_CONNECTION_STRING": get_config_value("AZURE_STORAGE_CONNECTION_STRING"),
-        "AZURE_STORAGE_AUTH_METHOD": "StorageKey"
+        "AZURE_STORAGE_ACCOUNT_NAME": get_config_value("AZURE-STORAGE-ACCOUNT-NAME", required=True),
+        "AZURE_BLOB_CONTAINER_NAME": get_config_value("AZURE-BLOB-CONTAINER-NAME", required=True),
+        "AZURE_BLOB_CLIENT_ID": get_config_value("AZURE-BLOB-CLIENT-ID", required=True),
+        "AZURE_BLOB_CLIENT_SECRET": get_config_value("AZURE-BLOB-CLIENT-SECRET", required=True),
+        "AZURE_BLOB_TENANT_ID": get_config_value("AZURE-BLOB-TENANT-ID", required=True),
+        "AZURE_STORAGE_AUTH_METHOD": "ServicePrincipal"
     },
 
-    # Database Configuration
+    # Database Configuration (from Key Vault)
     "DATABASE": {
-        "DOC_DB_PASSWORD": get_config_value("DOC_DB_PASSWORD", required=True),
-        "DB_HOSTNAME": get_config_value("DB_HOSTNAME", required=True),
-        "DB_PORT": get_config_value("DB_PORT", "5432"),
-        "DB_NAME": get_config_value("DB_NAME", "sdlc_db"),
-        "DB_user": get_config_value("DB_USER", "sdlc_user")
+        "DOC_DB_PASSWORD": get_config_value("DOC-DB-PASSWORD", required=True),
+        "DB_HOSTNAME": get_config_value("DB-HOSTNAME", required=True),
+        "DB_PORT": get_config_value("DB-PORT", required=True),
+        "DB_NAME": get_config_value("DB-NAME", required=True),
+        "DB_USER": get_config_value("DB-USER-NAME", required=True)
     },
 
-    # API Keys for Code Migration
-    "Code_Migration_Keys": {
-        "gpt_secret_api_key": get_config_value("OPENAI_API_KEY"),
-        "palm2_secret_api_key": get_config_value("PALM2_API_KEY")
-    },
-
-    # GPT-4 Vision Configuration
+    # GPT-4 Vision Configuration (from Key Vault)
     "Image_understanding_keys": {
-        "GPT4V_KEY": get_config_value("GPT4V_API_KEY"),
-        "GPT4V_ENDPOINT": get_config_value("GPT4V_ENDPOINT", 
-            "https://gpt4-vision-testing.openai.azure.com/openai/deployments/gpt4-vision-pro-genaistudio/chat/completions?api-version=2024-02-15-preview")
+        "GPT4V_KEY": get_config_value("GPT4V-KEY"),
+        "GPT4V_ENDPOINT": get_config_value("GPT4V-ENDPOINT")
     },
 
-    # Legacy Azure Credentials (for backward compatibility)
-    "AZURE_CREDS": {
-        "API_KEY": get_config_value("AZURE_API_KEY"),
-        "API_BASE": get_config_value("AZURE_API_BASE", "https://gpt-experiments.openai.azure.com/"),
-        "API_TYPE": "azure",
-        "API_VERSION": get_config_value("AZURE_API_VERSION", "2022-12-01")
-    },
-
-    # UI Model Names
-    "UI_MODEL_NAME": {
-        "GPT3": "SaaS-GPT3.5",
-        "PALM2": "SaaS-PaLM2"
-    },
-
-    # PaLM2 Configuration
-    "CODE_MIGRATION_PALM2": {
-        "MODEL_NAME": "models/text-bison-001",
-        "API_KEY": get_config_value("PALM2_API_KEY"),
-        "TEMPERATURE": 0.2,
-        "MAX_TOKENS": 850,
-        "TOP_P": 0.8,
-        "TOP_K": 40
-    },
-
-    # GPT-3.5 Configuration
-    "CODE_MIGRATION_GPT35": {
-        "MODEL_NAME": "text-davinci-003",
-        "API_KEY": get_config_value("OPENAI_API_KEY"),
-        "TEMPERATURE": 0,
-        "MAX_TOKENS": 750,
-        "TOP_P": 1,
-        "FREQUENCY_PENALTY": 0,
-        "PRESENCE_PENALTY": 0
-    }
 }
+
 # ==============================================================================
 # Application Settings
 # ==============================================================================
@@ -162,7 +128,7 @@ section_count = 15
 # LLM Engine Parameters - MAXIMUM DETERMINISM
 # ==============================================================================
 TEMP = 0.0  # Deterministic output
-MAX_TOKENS = 8000  # Reduced for consistency
+MAX_TOKENS = 12000  # Increased for detailed responses
 TOP_P = 0.1  # Very restrictive sampling
 FREQUENCY_PENALTY = 0.0
 PRESENCE_PENALTY = 0.0
@@ -174,13 +140,13 @@ BEST_OF = 1  # No multiple generations
 LOGIT_BIAS = {}  # No token biasing
 
 # Print confirmation of deterministic settings
-print("🔧 MAXIMUM DETERMINISTIC CONFIG LOADED:")
+print("[CONFIG] MAXIMUM DETERMINISTIC CONFIG LOADED:")
 print(f"   Temperature: {TEMP} (0.0 = fully deterministic)")
 print(f"   Top_P: {TOP_P} (0.1 = very restrictive)")
 print(f"   Seed: {SEED} (standard deterministic seed)")
 print(f"   Max Tokens: {MAX_TOKENS} (reduced for consistency)")
 print(f"   Best Of: {BEST_OF} (single generation only)")
-print("✅ MAXIMUM determinism configured")
+print("[SUCCESS] MAXIMUM determinism configured")
 print("="*50)
 
 # ==============================================================================
@@ -218,8 +184,8 @@ def validate_config():
     validation_results = {'valid': True, 'errors': [], 'warnings': []}
     
     required_keys = [
-        ("AZURE_OPENAI", "API_KEY"),
-        ("AZURE_BLOB_CREDS", "AZURE_STORAGE_ACCOUNT_KEY"),
+        ("APIM", "SUBSCRIPTION_KEY"),
+        ("AZURE_BLOB_CREDS", "AZURE_BLOB_CLIENT_SECRET"),
         ("DATABASE", "DOC_DB_PASSWORD")
     ]
     
@@ -234,14 +200,24 @@ def validate_config():
     # Note: Removed default storage account warning as it's not critical
     
     if validation_results['errors']:
-        print(f"❌ Configuration errors: {len(validation_results['errors'])} missing keys")
+        print(f"[ERROR] Configuration errors: {len(validation_results['errors'])} missing keys")
         print("Please check your .env file")
         validation_results['valid'] = False
     
     if validation_results['warnings']:
-        print(f"⚠ Configuration warnings: {', '.join(validation_results['warnings'])}")
+        print(f"[WARNING] Configuration warnings: {', '.join(validation_results['warnings'])}")
     
-    print("✓ Configuration validation passed")
+    # Check if Azure OpenAI is properly configured
+    azure_config = CONFIG.get('AZURE_OPENAI', {})
+    if azure_config.get('API_BASE') and azure_config.get('API_KEY'):
+        print("[OK] Azure OpenAI Configuration: ENABLED")
+        print(f"   API Base: {azure_config['API_BASE']}")
+        print(f"   API Engine: {azure_config['API_ENGINE']}")
+    else:
+        print("[WARNING] Azure OpenAI Configuration: MISSING")
+        print("   Required: AZURE-OPENAI-API-BASE, AZURE-OPENAI-API-KEY, AZURE-OPENAI-API-VERSION")
+    
+    print("[OK] Configuration validation passed")
     return validation_results
 
 # Validate configuration on import
@@ -249,17 +225,17 @@ validate_config()
 
 # Final confirmation of deterministic setup
 print("\n" + "="*60)
-print("🚀 MGMT-AI-SDLC MAXIMUM DETERMINISTIC MODE")
+print("[STARTUP] MGMT-AI-SDLC MAXIMUM DETERMINISTIC MODE")
 print("="*60)
-print(f"✅ Temperature: {TEMP} (fully deterministic)")
-print(f"✅ Top_P: {TOP_P} (very restrictive)")
-print(f"✅ Seed: {SEED} (standard deterministic)")
-print(f"✅ Max Tokens: {MAX_TOKENS} (consistency optimized)")
-print(f"✅ Anti-hallucination prompts: ENABLED")
-print(f"✅ Output validation: ENABLED")
-print(f"✅ Single generation mode: ENABLED")
+print(f"[OK] Temperature: {TEMP} (fully deterministic)")
+print(f"[OK] Top_P: {TOP_P} (very restrictive)")
+print(f"[OK] Seed: {SEED} (standard deterministic)")
+print(f"[OK] Max Tokens: {MAX_TOKENS} (consistency optimized)")
+print(f"[OK] Anti-hallucination prompts: ENABLED")
+print(f"[OK] Output validation: ENABLED")
+print(f"[OK] Single generation mode: ENABLED")
 print("="*60)
-print("🎯 100% CONSISTENCY GUARANTEED")
-print("📝 Identical inputs = Identical cached outputs")
-print("📦 Cache system ensures perfect consistency")
+print("[TARGET] 100% CONSISTENCY GUARANTEED")
+print("[NOTE] Identical inputs = Identical cached outputs")
+print("[CACHE] Cache system ensures perfect consistency")
 print("="*60)

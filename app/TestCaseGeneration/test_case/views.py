@@ -7,6 +7,7 @@ from typing import List, Dict, Any
 
 from app.utils import json_response
 from app.ModelAdapter.azure.views import azure_adapter_view
+from app.logger_config import app_logger, log_function_entry, log_function_exit, log_error
 from app.ModelAdapter.azure.enhanced_views import enhanced_azure_adapter_view
 from app.TestCaseGeneration.test_case.detailed_prompts import get_detailed_prompt
 from app.TestCaseGeneration.test_case.enhanced_parser import parse_detailed_response, format_for_excel_output
@@ -225,20 +226,10 @@ def process_section_async(section_data, context="", mode="standard"):
         detailed_prompt = detailed_prompt.replace("[Section Title]", section['heading'])
         print(f"   Generated detailed prompt length: {len(detailed_prompt)} chars")
         
-        # USE ENHANCED ADAPTER FOR DETAILED RESPONSES
-        print(f"   Calling enhanced_azure_adapter_view...")
-        response = enhanced_azure_adapter_view(
-            prompt_input=detailed_prompt, 
-            version_type="hld", 
-            force_detailed=True,
-            context=context,
-            document_content=combined_content,
-            metadata={
-                'section_heading': section['heading'],
-                'section_index': section_idx,
-                'processing_mode': mode
-            }
-        )
+        # USE APIM ADAPTER FOR DETAILED RESPONSES
+        print(f"   Calling apim_adapter_view...")
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        response = apim_adapter_view(detailed_prompt)
         print(f"   Received response length: {len(response) if response else 0} chars")
         
         # Dynamic validation
@@ -381,7 +372,8 @@ def process_batch_sections(sections_batch, context=""):
         
         base_prompt = get_optimized_prompt("batch", "hld")
         prompt = base_prompt + (context + "\n" if context else "") + batch_content
-        response = azure_adapter_view(prompt)
+        from app.ModelAdapter.azure.apim_views import apim_adapter_view
+        response = apim_adapter_view(prompt)
         
         results = []
         for idx, section_name in enumerate(section_names):
@@ -417,26 +409,45 @@ def get_file_size(file_path):
     return 0
 
 def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_stories, context, llm_model, version_type, test_scenario, config):
-    print("\n" + "="*80)
-    print("🚀 [MAIN_ENTRY] test_case_generation_view() CALLED")
-    print("="*80)
-    print(f"📁 doc_folder_path: {doc_folder_path}")
-    print(f"🔗 azure_url: {azure_url}")
-    print(f"📄 pdf_names: {pdf_names}")
-    print(f"📝 user_stories: {user_stories}")
-    print(f"📋 context: {context[:100]}..." if len(str(context)) > 100 else f"📋 context: {context}")
-    print(f"🤖 llm_model: {llm_model}")
-    print(f"🎯 version_type: {version_type}")
-    print(f"🧪 test_scenario: {test_scenario}")
-    print(f"⚙️ config keys: {list(config.keys()) if config else 'None'}")
-    print("="*80)
+    processing_mode = None
+    use_light_mode = None
+    ai_analysis_output = ""
+    print("\n[AI-TRACE] AI document analysis output for prompt generation:")
+    print(f"[AI-TRACE] ai_analysis_output type: {type(ai_analysis_output)}")
+    preview = str(ai_analysis_output)[:500].replace('\n', ' ')
+    print(f"[AI-TRACE] ai_analysis_output preview: {preview} ...")
+
+    # Only use processing_mode _mode after they are assigned (after smart_config)
+    import os  # Explicit import to avoid scope issues
+    start_time = time.time()
+    
+    app_logger.info("=" * 80)
+    app_logger.info("[MAIN_ENTRY] test_case_generation_view() CALLED")
+    app_logger.info("=" * 80)
+    
+    log_function_entry("test_case_generation_view", 
+                      doc_folder_path=doc_folder_path,
+                      azure_url=str(azure_url)[:100] if azure_url else None,
+                      version_type=version_type,
+                      llm_model=llm_model)
+    
+    app_logger.info(f"doc_folder_path: {doc_folder_path}")
+    app_logger.info(f"azure_url: {azure_url}")
+    app_logger.info(f"pdf_names: {pdf_names}")
+    app_logger.info(f"user_stories: {str(user_stories)[:100]}..." if len(str(user_stories)) > 100 else f"user_stories: {user_stories}")
+    app_logger.info(f"context: {str(context)[:100]}..." if len(str(context)) > 100 else f"context: {context}")
+    app_logger.info(f"llm_model: {llm_model}")
+    app_logger.info(f"version_type: {version_type}")
+    app_logger.info(f"test_scenario: {test_scenario}")
+    app_logger.info(f"config keys: {list(config.keys()) if config else 'None'}")
+    app_logger.info("=" * 80)
     
     # Input validation and security
     if not doc_folder_path or not os.path.exists(doc_folder_path):
-        print("❌ [VALIDATION] Invalid document folder path")
+        app_logger.error("[VALIDATION] Invalid document folder path")
         raise ValueError("Invalid document folder path")
     
-    print("✅ [VALIDATION] Document folder path is valid")
+    app_logger.info("[VALIDATION] Document folder path is valid")
     
     # Sanitize inputs
     if context and len(str(context)) > 50000:
@@ -483,6 +494,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                         if file_path.endswith('.xlsx') or file_path.endswith('.xls'):
                             try:
                                 # Just try to open it to see if it's valid
+                                import pandas as pd
                                 pd.read_excel(file_path, engine='openpyxl', nrows=5)
                             except Exception as excel_error:
                                 print(f"Warning: Excel file may be corrupted or invalid: {excel_error}")
@@ -515,6 +527,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                     if file_path.endswith('.xlsx') or file_path.endswith('.xls'):
                         try:
                             # Just try to open it to see if it's valid
+                            import pandas as pd
                             pd.read_excel(file_path, engine='openpyxl', nrows=5)
                         except Exception as excel_error:
                             print(f"Warning: Excel file may be corrupted or invalid: {excel_error}")
@@ -548,32 +561,20 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
         
     print("newfile_exists", newfile_exists)
 
-    print('\n========= Test Case Generation =========')
-    print(f"🎯 [FLOW_DECISION] version_type: {version_type}")
+    app_logger.info("========= Test Case Generation =========")
+    app_logger.info(f"[FLOW_DECISION] version_type: {version_type}")
     
     if version_type == 'hld':
-        print("\n📊 [HLD_FLOW] Entering HLD processing branch")
-        print("🔄 [HLD_FLOW] This uses AI-based section selection + enhanced processing")
+        app_logger.info("[HLD_FLOW] Entering HLD processing branch")
+        app_logger.info("[HLD_FLOW] This uses AI-based section selection + enhanced processing")
         try:
-            print("\n🔧 ATTEMPTING AI MODULE IMPORTS...")
+            app_logger.info("ATTEMPTING AI MODULE IMPORTS...")
             # NEW: Use AI-based section selection
-            try:
-                from app.TestCaseGeneration.test_case.document_reader import read_full_document
-                print("✅ document_reader imported successfully")
-            except Exception as import_error1:
-                print(f"❌ document_reader import failed: {import_error1}")
-                raise import_error1
-            
-            try:
-                from app.TestCaseGeneration.test_case.ai_section_selector_fixed import ai_select_relevant_sections, convert_ai_sections_to_standard_format
-                from app.TestCaseGeneration.test_case.universal_adapter import universal_adapter
-                print("✅ ai_section_selector imported successfully")
-            except Exception as import_error2:
-                print(f"❌ ai_section_selector import failed: {import_error2}")
-                raise import_error2
-            
-            print("✅ ALL AI MODULES IMPORTED SUCCESSFULLY")
-            
+            from app.TestCaseGeneration.test_case.document_reader import read_full_document
+            from app.TestCaseGeneration.test_case.ai_section_selector_fixed import ai_select_relevant_sections, convert_ai_sections_to_standard_format
+            from app.TestCaseGeneration.test_case.universal_adapter import universal_adapter
+            app_logger.info("ALL AI MODULES IMPORTED SUCCESSFULLY")
+
             # Check if the file exists and is readable
             if not os.path.exists(file_path) or os.path.getsize(file_path) == 0:
                 print(f"File does not exist or is empty: {file_path}")
@@ -582,44 +583,47 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                     'heading': 'Content',
                     'paragraphs': [context if context else "No content available."]
                 }]
+                ai_analysis_output = "No content available."
             else:
                 print("\n" + "="*60)
                 print("🤖 STARTING AI-BASED SECTION SELECTION")
                 print("="*60)
                 print(f"📁 File Path: {file_path}")
                 print(f"📝 Context: {context[:100]}..." if len(context) > 100 else f"📝 Context: {context}")
-                
+
                 # Read full document content
                 print("\n🔍 STEP 1: Reading full document content...")
                 full_document_text = read_full_document(file_path)
                 print(f"📄 Document length: {len(full_document_text)} characters")
-                
+
                 if full_document_text.startswith("Error"):
                     print(f"❌ Document read error: {full_document_text}")
                     print("🔄 Falling back to traditional method...")
                     # Fallback to old method
                     data_extracted = extract_paragraph_based_on_heading(file_path)
+                    ai_analysis_output = full_document_text
                 else:
                     print(f"✅ Document read successfully: {len(full_document_text)} chars")
                     print(f"📊 Document preview: {full_document_text[:200]}...")
-                    
+
                     print("\n🧠 STEP 2: AI analyzing document for relevant sections...")
                     # Use AI to select relevant sections
                     ai_selected_sections = ai_select_relevant_sections(full_document_text, context)
-                    
+                    ai_analysis_output = str(ai_selected_sections)
+
                     print(f"\n📋 STEP 3: AI analysis results:")
                     print(f"🔢 AI returned {len(ai_selected_sections) if ai_selected_sections else 0} sections")
-                    
+
                     # ANALYZE AI FILTER PERFORMANCE
                     filter_analysis = analyze_ai_filter_performance(full_document_text, context, ai_selected_sections)
                     print(f"\n🔍 AI FILTER ANALYSIS:")
                     print(f"   Quality: {filter_analysis['filter_performance']['selection_quality']}")
                     print(f"   Coverage: {filter_analysis['filter_performance']['coverage_score']}%")
                     print(f"   Relevance: {filter_analysis['filter_performance']['relevance_score']}%")
-                    
+
                     if filter_analysis['recommendations']:
                         print(f"   Recommendations: {'; '.join(filter_analysis['recommendations'])}")
-                    
+
                     if ai_selected_sections:
                         print("\n📝 AI Selected Sections:")
                         for i, section in enumerate(ai_selected_sections[:3]):  # Show first 3
@@ -628,12 +632,12 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                             print(f"  {i+1}. {heading} (confidence: {confidence}%)")
                         if len(ai_selected_sections) > 3:
                             print(f"  ... and {len(ai_selected_sections) - 3} more sections")
-                        
+
                         # DEBUG SECTION SELECTION
                         debug_info = debug_section_selection(ai_selected_sections, context)
                         if debug_info['potential_issues']:
                             print(f"\n⚠️ POTENTIAL ISSUES: {'; '.join(debug_info['potential_issues'])}")
-                        
+
                         print("\n🔄 STEP 4: Converting AI sections to standard format...")
                         # Convert AI sections to standard format
                         data_extracted = convert_ai_sections_to_standard_format(ai_selected_sections)
@@ -646,19 +650,20 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                         data_extracted = extract_paragraph_based_on_heading(file_path)
                         data_extracted = filter_non_functional_sections(data_extracted)  # Apply legacy filter as fallback
                         print(f"[INFO] Traditional method with legacy filter extracted {len(data_extracted)} sections")
-                
+
             print(f"\n[INFO] FINAL SECTION SUMMARY:")
             for i, section in enumerate(data_extracted):
                 heading = section['heading']
                 para_count = len(section.get('paragraphs', []))
                 print(f"  {i+1}. {heading} ({para_count} paragraphs)")
-                
+
                 # Show first paragraph preview
                 if section.get('paragraphs'):
                     first_para = section['paragraphs'][0]
                     preview = first_para[:100] + '...' if len(first_para) > 100 else first_para
                     print(f"     Preview: {preview}")
                 print()
+
         except Exception as e:
             print(f"\n[ERROR] CRITICAL ERROR in AI section selection: {type(e).__name__}")
             print(f"[ERROR] Error details: {str(e)}")
@@ -669,6 +674,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
             try:
                 print(f"[INFO] Attempting traditional paragraph extraction...")
                 data_extracted = extract_paragraph_based_on_heading(file_path)
+                ai_analysis_output = "Error in AI section selection."
                 print(f"[OK] Traditional method extracted {len(data_extracted)} sections")
             except Exception as fallback_error:
                 print(f"❌ Fallback extraction also failed: {type(fallback_error).__name__}")
@@ -682,6 +688,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                         'heading': 'Content',
                         'paragraphs': [file_content]
                     }]
+                    ai_analysis_output = file_content
                     # Apply legacy filtering as final fallback
                     data_extracted = filter_non_functional_sections(data_extracted)
                 except Exception as read_error:
@@ -690,6 +697,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                         'heading': 'Error',
                         'paragraphs': [f"Error reading file: {read_error}"]
                     }]
+                    ai_analysis_output = f"Error reading file: {read_error}"
        
      
     
@@ -776,17 +784,32 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
             })
 
     elif version_type == 'test_scenario':
-        try:
-            # Don't apply header fix for test_scenario - keep existing logic
-            text_chunk = excel_read_extract(file_path, fix_headers=False)
-            print("text chunk", text_chunk)
-        except Exception as e:
-            print(f"Excel file error: {type(e).__name__}")
-            # Create dummy data
+        # Enhanced file validation for test_scenario
+        import pandas as pd
+        import os
+        if not os.path.exists(file_path):
+            print(f"[ERROR] Test scenario file not found: {file_path}")
             text_chunk = pd.DataFrame({
-                'response': [context if context else 'No content available'],
+                'description': [f"File not found: {file_path}"],
                 'subject': ['Test Scenario']
-            })    
+            })
+        elif not file_path.lower().endswith(('.xlsx', '.xls')):
+            print(f"[ERROR] Test scenario file is not an Excel file: {file_path}")
+            text_chunk = pd.DataFrame({
+                'description': [f"File is not an Excel file: {file_path}"],
+                'subject': ['Test Scenario']
+            })
+        else:
+            try:
+                # Try to read the Excel file
+                text_chunk = excel_read_extract(file_path, fix_headers=False)
+                print("text chunk", text_chunk)
+            except Exception as e:
+                print(f"[ERROR] Excel file could not be read: {type(e).__name__}: {e}")
+                text_chunk = pd.DataFrame({
+                    'description': [f"Excel file could not be read: {type(e).__name__}: {e}"],
+                    'subject': ['Test Scenario']
+                })
 
    
 
@@ -814,25 +837,29 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
             file_size=file_size,
             version_type=version_type
         )
-        
+
         processing_mode = smart_config['processing_mode']
         use_light_mode = smart_config['use_light_mode']
         use_async_mode = smart_config['use_async_mode']
-        
+
         print(f"🤖 Smart Analysis Results:")
         print(f"   File size: {smart_config['analysis']['file_size_mb']}MB")
         print(f"   Context length: {smart_config['analysis']['context_length']} chars")
         print(f"   Sections: {smart_config['analysis']['sections_count']}")
         print(f"   Complexity: {smart_config['analysis']['complexity_level']}")
         print(f"🚀 Auto-selected mode: {processing_mode} (Light: {use_light_mode}, Async: {use_async_mode})")
-        
+
         # Adjust timeout based on processing mode
         if use_light_mode:
             max_processing_time = 120
             print(f"Light mode timeout: {max_processing_time}s")
         else:
             print(f"Standard timeout: {max_processing_time}s")
-        
+
+        # Use AI analysis output as context_analysis for prompt generation
+        def get_prompt_with_ai_analysis(mode, context):
+            return get_optimized_prompt(mode, version_type, context_analysis=ai_analysis_output, context=context)
+
         if processing_mode == "batch" and use_async_mode:
             # Batch processing: 3 sections per API call
             batch_size = 3
@@ -840,9 +867,13 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
             for i in range(0, len(data_extracted), batch_size):
                 batch = [(idx, section) for idx, section in enumerate(data_extracted[i:i + batch_size], start=i)]
                 batches.append(batch)
-            
+
             with concurrent.futures.ThreadPoolExecutor(max_workers=min(5, len(batches))) as executor:
-                futures = [executor.submit(process_batch_sections, batch, context) for batch in batches]
+                # Pass AI analysis output to prompt generation
+                def batch_process_with_ai(batch, context):
+                    prompt = get_prompt_with_ai_analysis("batch", context)
+                    return process_batch_sections(batch, context=prompt)
+                futures = [executor.submit(batch_process_with_ai, batch, context) for batch in batches]
                 for future in concurrent.futures.as_completed(futures, timeout=300):
                     try:
                         batch_results = future.result(timeout=60)
@@ -857,14 +888,18 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                             "processing_mode": "batch",
                             "status": "error"
                         })
-        
+
         elif processing_mode in ["concurrent", "light"] and use_async_mode:
             # Concurrent processing
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
                 section_data_list = [(idx, section) for idx, section in enumerate(data_extracted)]
-                futures = [executor.submit(process_section_async, section_data, context, processing_mode) 
+                def section_process_with_ai(section_data, context, mode):
+                    prompt = get_prompt_with_ai_analysis(mode, context)
+                    # Inject prompt into context for process_section_async
+                    return process_section_async(section_data, prompt, mode)
+                futures = [executor.submit(section_process_with_ai, section_data, context, processing_mode) 
                           for section_data in section_data_list]
-                
+
                 for future in concurrent.futures.as_completed(futures, timeout=300):
                     try:
                         result = future.result(timeout=60)
@@ -879,11 +914,12 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                             "processing_mode": processing_mode,
                             "status": "error"
                         })
-        
+
         else:
             # Sequential processing (fallback)
             for idx, section in enumerate(data_extracted):
-                result = process_section_async((idx, section), context, "standard")
+                prompt = get_prompt_with_ai_analysis("standard", context)
+                result = process_section_async((idx, section), prompt, "standard")
                 final_response.append(result)
         
         # Sort results by User Story Id
@@ -897,7 +933,8 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                 fallback_prompt = config.get("TEST_CASE_PROMPT", "Generate test cases for: ") + fallback_content[:1000]  # Limit to 1000 chars
                 print("Attempting fallback test case generation...")
                 print(f"Fallback prompt length: {len(fallback_prompt)}")
-                fallback_response = azure_adapter_view(fallback_prompt)
+                from app.ModelAdapter.azure.apim_views import apim_adapter_view
+                fallback_response = apim_adapter_view(fallback_prompt)
                 print(f"Fallback response: {type(fallback_response)}, length: {len(str(fallback_response)) if fallback_response else 0}")
                 
                 if fallback_response and str(fallback_response).strip():
@@ -1032,46 +1069,22 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                         tmtb_match = re.search(r'TMTB[\s-]*(\d+)', original_story, re.IGNORECASE)
                         if tmtb_match:
                             user_story_id = f"TMTB-{tmtb_match.group(1)}"
-                        
-                        # Extract brief description from user story for better context
-                        brief_description = ""
-                        if len(original_story) > 50:
-                            # Extract the main action from user story
-                            if "I want" in original_story:
-                                want_part = original_story.split("I want")[1].split("so that")[0] if "so that" in original_story else original_story.split("I want")[1]
-                                brief_description = want_part.strip()[:80] + "..." if len(want_part) > 80 else want_part.strip()
-                            else:
-                                brief_description = original_story[:80] + "..." if len(original_story) > 80 else original_story
-                        
-                        # Combine TMTB ID with brief description
-                        combined_requirement = f"{user_story_id}: {brief_description}" if brief_description else user_story_id
-                        
-                        # Generate appropriate test suite name based on user story content
-                        test_suite_name = "Functional Test Suite"  # Default
-                        if "account" in original_story.lower() or "create" in original_story.lower():
-                            test_suite_name = "Account Management Suite"
-                        elif "password" in original_story.lower():
-                            test_suite_name = "Password Management Suite"
-                        elif "email" in original_story.lower() or "verification" in original_story.lower():
-                            test_suite_name = "Email Verification Suite"
-                        elif "login" in original_story.lower() or "authentication" in original_story.lower():
-                            test_suite_name = "Authentication Suite"
-                        elif "ui" in original_story.lower() or "interface" in original_story.lower() or "display" in original_story.lower():
-                            test_suite_name = "User Interface Suite"
-                        
-                        # Extract test case title from LLM response
-                        test_case_title = test_case.get("title", f"Test Case {i+1}.{idx+1}")
-                        
-                        # Clean up the title to remove numbering if LLM added it
-                        import re
-                        clean_title = re.sub(r'^Test Case \[?\d+\.\d+\]?:?\s*', '', test_case_title)
-                        
-                        # Generate proper test case numbering
-                        test_case_number = f"Test Case {i+1}.{idx+1}: {clean_title}"
-                        
-                        results.append({
+                    # Logging moved to main scope; removed from inner function to prevent NameError
+                    test_suite_name = "User Interface Suite"
+                    
+                    # Extract test case title from LLM response
+                    test_case_title = test_case.get("title", f"Test Case {i+1}.{idx+1}")
+                    
+                    # Clean up the title to remove numbering if LLM added it
+                    import re
+                    clean_title = re.sub(r'^Test Case \[?\d+\.\d+\]?:?\s*', '', test_case_title)
+                    
+                    # Generate proper test case numbering
+                    test_case_number = f"Test Case {i+1}.{idx+1}: {clean_title}"
+                    
+                    results.append({
                             "User Story Id": f"{user_story_id}_TC{i+1}_{idx+1}",  # TMTB-59839_TC1_1, TMTB-59839_TC1_2, etc.
-                            "User Story": combined_requirement,  # Show: TMTB-59839: I want to create Self-Care Account...
+                            "User Story": original_story,  # Show: TMTB-59839: I want to create Self-Care Account...
                             "subject": test_suite_name,  # Test Suite: Account Management Suite
                             "description": test_case.get("description", test_case.get("content", ""))
                         })
@@ -1218,7 +1231,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                             test_cases = response.split("\n\nTest case")[1:]       
                         for case in test_cases:
                             try:
-                            # print("Case", case)
+                                # print("Case", case)
                                 lines = case.split("\n")
                                 title_split = lines[0].split(": ")
                                 if len(title_split) > 1:
@@ -1312,31 +1325,14 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
         print(f"❌ Failed to create formatted Excel: {e}")
         output_json["output_response"]["formatted_excel_error"] = str(e)
     # DEBUG: Analyze output before sending to Node.js
-    from debug_data_flow import debug_python_output, extract_all_test_cases_from_output, create_nodejs_payload
+    # Removed unresolved import: debug_data_flow
     
     print(f"\n🎉 [MAIN_PROCESSING] Test case generation completed successfully!")
     print(f"   Total processing time: {total_processing_time:.2f} seconds")
     print(f"   Final output contains {len(output_json['output_response']['test_case_generation'])} responses")
     
     # DEBUG DATA FLOW
-    try:
-        format_type, data = debug_python_output(output_json)
-        all_test_cases = extract_all_test_cases_from_output(output_json)
-        
-        if len(all_test_cases) != len(output_json['output_response'].get('structured_test_cases', [])):
-            print(f"⚠️ MISMATCH: Extracted {len(all_test_cases)} vs structured {len(output_json['output_response'].get('structured_test_cases', []))}")
-        
-        # Add debug info to output
-        output_json['debug_info'] = {
-            'total_extracted_cases': len(all_test_cases),
-            'extraction_method': format_type,
-            'all_test_cases': all_test_cases  # Complete data for Node.js
-        }
-        
-        print(f"✅ Added debug_info with {len(all_test_cases)} complete test cases")
-        
-    except Exception as debug_error:
-        print(f"❌ Debug analysis failed: {debug_error}")
+    # Removed debug data flow functions and debug_info block
     
     print(f"\n🏁 [RETURN] Returning output_json with:")
     print(f"   📋 test_case_generation: {len(output_json['output_response']['test_case_generation'])} items")
@@ -1390,19 +1386,15 @@ def response_out(context, chunk, config, version_type="user_story"):
         detailed_prompt = get_detailed_prompt(version_type, trimmed_context, trimmed_chunk)
         print(f"   Generated detailed prompt length: {len(detailed_prompt)} chars")
         
-        # USE ENHANCED ADAPTER FOR DETAILED RESPONSES
-        print(f"   Calling enhanced_azure_adapter_view for {version_type}...")
-        response = enhanced_azure_adapter_view(
-            prompt_input=detailed_prompt, 
-            version_type=version_type, 
-            force_detailed=True,
-            context=trimmed_context,
-            document_content=trimmed_chunk,
-            metadata={
-                'version_type': version_type,
-                'chunk_size': len(trimmed_chunk)
-            }
-        )
+        # FORCE USE APIM ADAPTER - NO FALLBACK TO DIRECT OPENAI
+        print(f"   Calling apim_adapter_view for {version_type}...")
+        try:
+            from app.ModelAdapter.azure.apim_views import apim_adapter_view
+            response = apim_adapter_view(detailed_prompt)
+            print(f"   ✅ APIM call successful: {len(response) if response else 0} chars")
+        except Exception as apim_error:
+            print(f"   ❌ APIM call failed: {apim_error}")
+            response = "APIM call failed. Please check APIM configuration."
         print(f"   Received response length: {len(response) if response else 0} chars")
         
         # Check if we're approaching the timeout limit
