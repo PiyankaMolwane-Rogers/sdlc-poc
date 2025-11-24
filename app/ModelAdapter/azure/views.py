@@ -11,12 +11,30 @@ import shutil
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# Simple rate limiter
+class RateLimiter:
+    def __init__(self, min_interval=1.0):
+        self.min_interval = min_interval
+        self.last_call = 0
+    
+    def wait_if_needed(self):
+        elapsed = time.time() - self.last_call
+        if elapsed < self.min_interval:
+            sleep_time = self.min_interval - elapsed
+            print(f"   ⏱️ Rate limiting: waiting {sleep_time:.2f}s")
+            time.sleep(sleep_time)
+        self.last_call = time.time()
+
+rate_limiter = RateLimiter(min_interval=1.0)  # 1 second between calls
+
 # REMOVED: Direct OpenAI import - now using APIM only
 
-def gpt_inference(input_prompt):
+def gpt_inference(input_prompt, max_tokens=4000, temperature=0.1, top_p=0.8, system_msg=None):
     """APIM inference - replaces direct OpenAI"""
     print(f"🚀 gpt_inference() CALLED")
     print(f"   Input prompt length: {len(input_prompt)} chars")
+    print(f"   Max tokens: {max_tokens}")
+    print(f"   System message: {'Custom' if system_msg else 'Default'}")
     
     if not input_prompt or len(input_prompt.strip()) == 0:
         print(f"   ❌ Empty input prompt provided")
@@ -33,7 +51,7 @@ def gpt_inference(input_prompt):
     # Use APIM instead of direct OpenAI
     try:
         from app.ModelAdapter.azure.apim_views import apim_gpt_inference
-        result = apim_gpt_inference(input_prompt)
+        result = apim_gpt_inference(input_prompt, max_tokens, temperature, top_p, system_msg)
         print(f"   ✅ APIM call successful: {len(str(result)) if result else 0} chars")
         return result
     except Exception as apim_error:
@@ -79,6 +97,7 @@ Expected Result: Account is locked after predefined number of attempts and user 
 def azure_adapter_view(prompt_input, temp=0.7, max_tokens=10000, top_p=0.95, frequency_penalty=0, presence_penalty=0, system_msg="You are a helpful assistant."):
     print(f"📞 azure_adapter_view() CALLED")
     print(f"   Prompt length: {len(str(prompt_input))} chars")
+    print(f"   Max tokens requested: {max_tokens}")
     print(f"   Prompt preview: {str(prompt_input)[:100]}...")
     
     response_text = None
@@ -97,9 +116,12 @@ def azure_adapter_view(prompt_input, temp=0.7, max_tokens=10000, top_p=0.95, fre
         else:
             print(f"   🔄 Cache MISS: Making new API call")
         
+        # Apply rate limiting before API call
+        rate_limiter.wait_if_needed()
+        
         # Use APIM with parameters
-        print(f"   🚀 Calling gpt_inference()...")
-        gpt_response = gpt_inference(prompt_input)
+        print(f"   🚀 Calling gpt_inference() with max_tokens={max_tokens}...")
+        gpt_response = gpt_inference(prompt_input, max_tokens, temp, top_p, system_msg)
         response_text = gpt_response
         print(f"   ✅ gpt_inference() completed: {len(str(response_text)) if response_text else 0} chars")
         

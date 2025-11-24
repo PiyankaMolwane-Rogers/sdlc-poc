@@ -69,46 +69,69 @@ def extract_paragraph_based_on_heading(file_path):
         return [{'heading': 'Error', 'paragraphs': [f'Processing failed: {str(e)}']}]
 
 def _process_pdf(file_path):
-    """Process PDF files"""
+    """Process PDF files with OCR support"""
     try:
-        doc = fitz.open(file_path)
+        # Use Advanced Document Processor with OCR
+        from app.DocumentProcessor.advanced_document_processor import AdvancedDocumentProcessor
+        
+        print(f"📄 Processing PDF with OCR: {os.path.basename(file_path)}")
+        processor = AdvancedDocumentProcessor(max_workers=3, chunk_size=3000, enable_ocr=True)
+        pages_content = processor.process_document(file_path)
+        
+        # Convert to sections format
         sections = []
         current_heading = "Content"
         current_paragraphs = []
         
-        for page in doc:
-            try:
-                page_dict = page.get_text("dict")
-                blocks = page_dict.get("blocks", [])
-                
-                for block in blocks:
-                    if block.get('type') == 0:
-                        for line in block.get("lines", []):
-                            for span in line.get("spans", []):
-                                text = span.get("text", "").strip()
-                                size = span.get("size", 10)
-                                
-                                if size > 12 or span.get("flags", 0) & 16:
-                                    if current_paragraphs:
-                                        sections.append({'heading': current_heading, 'paragraphs': current_paragraphs})
-                                        current_paragraphs = []
-                                    current_heading = text
-                                else:
-                                    if text:
-                                        current_paragraphs.append(text)
-            except:
-                text = page.get_text()
-                if text.strip():
-                    current_paragraphs.extend(text.split('\n'))
+        for page in pages_content:
+            page_num = page.get('page_number', 0)
+            text = page.get('text', '').strip()
+            images = page.get('images', [])
+            tables = page.get('tables', [])
+            
+            # Add page heading
+            if page_num:
+                if current_paragraphs:
+                    sections.append({'heading': current_heading, 'paragraphs': current_paragraphs})
+                current_heading = f"Page {page_num}"
+                current_paragraphs = []
+            
+            # Add text content
+            if text:
+                current_paragraphs.extend(text.split('\n'))
+            
+            # Add OCR text from images
+            for img in images:
+                img_text = img.get('text_in_image', '').strip()
+                if img_text:
+                    current_paragraphs.append(f"[Image {img['index']} OCR]: {img_text}")
+            
+            # Add table content
+            for table in tables:
+                table_data = table.get('data', '')
+                if table_data:
+                    current_paragraphs.append(f"[Table {table['index']}]:\n{table_data}")
         
         if current_paragraphs:
             sections.append({'heading': current_heading, 'paragraphs': current_paragraphs})
         
-        doc.close()
+        print(f"✅ PDF processed with OCR: {len(sections)} sections extracted")
         return sections if sections else [{'heading': 'Content', 'paragraphs': ['No content extracted']}]
         
     except Exception as e:
-        return [{'heading': 'Error', 'paragraphs': [f'PDF processing failed: {str(e)}']}]
+        print(f"❌ OCR PDF processing failed: {e}, falling back to basic extraction")
+        # Fallback to basic PyMuPDF extraction
+        try:
+            doc = fitz.open(file_path)
+            sections = []
+            for page_num, page in enumerate(doc, 1):
+                text = page.get_text()
+                if text.strip():
+                    sections.append({'heading': f'Page {page_num}', 'paragraphs': text.split('\n')})
+            doc.close()
+            return sections if sections else [{'heading': 'Content', 'paragraphs': ['No content extracted']}]
+        except Exception as fallback_error:
+            return [{'heading': 'Error', 'paragraphs': [f'PDF processing failed: {str(fallback_error)}']}]
 
 def _process_word(file_path):
     """Process Word documents"""

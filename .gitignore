@@ -1,8 +1,11 @@
-# Environment variables
+# Environment variables and credentials
 .env
 .env.local
 .env.production
 .env.staging
+*.env
+config_loader.py
+get_keyvault_creds.py
 
 # Python
 __pycache__/
@@ -26,11 +29,13 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
+# Virtual environments (ALL)
 ml/
+rogers/
 venv/
 env/
 ENV/
+.venv/
 
 # IDE
 .vscode/
@@ -42,11 +47,12 @@ ENV/
 logs/
 *.log
 
-# Cache
+# Cache and temporary
 cache/
 smart_cache/
 model_temp/
 __pycache__/
+temp_*/
 
 # OS
 .DS_Store
@@ -55,3 +61,11 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Tesseract (optional - can be included if needed for deployment)
+# tesseract/
+# tessdata/
+
+# Installers
+*.exe
+*.msi

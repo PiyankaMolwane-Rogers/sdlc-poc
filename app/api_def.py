@@ -13,6 +13,8 @@ from app.TestCaseScenarioGeneration.test_care_scenario.views import test_case_sc
 from app.TestCasesFromCode.views import test_case_from_codes
 from app.TestCaseGeneration.test_case.views import test_case_generation_view
 from app.PDF_IMG_TXT.views import pdf_img_txt
+from app.DocumentProcessor.views import document_processor
+import logging
 # from app.AutomationScriptGeneration.automation_script_generation.views import automation_script_generation_view
 # from app.TestDataGenerationOpenProject.test_data_generation.views import test_data_generation_view
 from app.azure_blob_utils import azure_blob_download_as_pdf_path, azure_blob_upload_file
@@ -110,7 +112,191 @@ def should_use_light_mode(tenant_id=1, file_path='', file_size=0, text_length=0)
     return limits['recommended_mode'] == 'light_mode'
 
 def getPromptConfig(tenantId, generation_document_type):
-    # Default configurations (fallback)
+    print("\n" + "="*100)
+    print("🔧 [getPromptConfig] FUNCTION CALLED")
+    print("="*100)
+    print(f"📋 [getPromptConfig] tenantId: {tenantId}")
+    print(f"📋 [getPromptConfig] generation_document_type: '{generation_document_type}'")
+    
+    # Document Processor types that should use prompt_config.py file
+    Document_Processor_Docs = ['Business Requirements Document', 'High Level Design', 'User Stories', 'Epics', 'Test Cases', 'High Level Design-v2', 'code generation']
+    
+    print(f"📋 [getPromptConfig] Document_Processor_Docs: {Document_Processor_Docs}")
+    print(f"🔍 [getPromptConfig] Is '{generation_document_type}' in Document_Processor_Docs? {generation_document_type in Document_Processor_Docs}")
+    
+    # Check if this is a Document Processor type
+    if generation_document_type in Document_Processor_Docs:
+        print(f"✅ [getPromptConfig] '{generation_document_type}' is a Document Processor type")
+        
+        # Special handling for BRD - use professional prompt file
+        if generation_document_type == 'Business Requirements Document':
+            print(f"🎯 [getPromptConfig] BRD detected - using PROFESSIONAL BRD prompt file")
+            try:
+                import app.DocumentProcessor.brd_prompt_professional as brd_config
+                import app.DocumentProcessor.prompt_config as doc_config
+                print(f"✅ [getPromptConfig] Professional BRD config imported successfully!")
+                
+                config_dict = {
+                    'MODEL_TEMP_FOLDER': 'model_temp',
+                    'UNDER_THE_HOOD': False,
+                    'DEV_MODE': False,
+                    'section_count': 15,
+                    'TEMP': 0.7,
+                    'MAX_TOKENS': 10000,
+                    'TOP_P': 0.95,
+                    'FREQUENCY_PENALTY': 0,
+                    'PRESENCE_PENALTY': 0,
+                    'SYSTEM_MSG': brd_config.BRD_SYSTEM_MSG,
+                    'USER_MSG': brd_config.BRD_USER_MSG,
+                    'REF_DOC': brd_config.BRD_REF_DOC,
+                    'CONTENT_INSTRUCTION': {'Business Requirements Document': brd_config.PROFESSIONAL_BRD_PROMPT},
+                    'CONTENT_INSTRUCTION_BRD_TEPLATE': {'Business Requirements Document': brd_config.PROFESSIONAL_BRD_PROMPT},
+                    'context_template_generation_prompt': doc_config.context_template_generation_prompt,
+                    'content_template_messages_prompt': doc_config.SYSTEM_MSG_template_gen_view,
+                    'validate_context': brd_config.validate_brd_context,
+                    'validate_output': brd_config.validate_brd_output,
+                }
+                
+                print(f"\n{'='*100}")
+                print(f"🎯 [BRD_CONFIG] PROFESSIONAL BRD CONFIGURATION LOADED")
+                print(f"{'='*100}")
+                print(f"📋 System Message: Expert Business Analyst (15+ years)")
+                print(f"📋 Prompt Length: {len(brd_config.PROFESSIONAL_BRD_PROMPT)} characters")
+                print(f"📋 Validation: Context + Output validation enabled")
+                print(f"📋 Template Generation: Enabled (with input document support)")
+                print(f"{'='*100}\n")
+                
+                return config_dict
+            except ImportError as e:
+                print(f"❌ [getPromptConfig] Failed to import professional BRD config: {e}")
+                print(f"⚠️ Falling back to standard prompt_config.py")
+        
+        # Special handling for HLD - use professional prompt file
+        if generation_document_type == 'High Level Design':
+            print(f"🎯 [getPromptConfig] HLD detected - using PROFESSIONAL HLD prompt file")
+            try:
+                import app.DocumentProcessor.hld_prompt_professional as hld_config
+                import app.DocumentProcessor.prompt_config as doc_config
+                print(f"✅ [getPromptConfig] Professional HLD config imported successfully!")
+                
+                config_dict = {
+                    'MODEL_TEMP_FOLDER': 'model_temp',
+                    'UNDER_THE_HOOD': False,
+                    'DEV_MODE': False,
+                    'section_count': 14,
+                    'TEMP': 0.7,
+                    'MAX_TOKENS': 12000,
+                    'TOP_P': 0.95,
+                    'FREQUENCY_PENALTY': 0,
+                    'PRESENCE_PENALTY': 0,
+                    'SYSTEM_MSG': 'You are an expert Solution Architect with 15+ years of experience in enterprise system design.',
+                    'USER_MSG': 'Generate a comprehensive High-Level Design document based on the following requirements: {CONTEXT}',
+                    'REF_DOC': '',
+                    'CONTENT_INSTRUCTION': {'High Level Design': hld_config.HLD_PROMPT_PROFESSIONAL},
+                    'context_template_generation_prompt': doc_config.context_template_generation_prompt,
+                    'content_template_messages_prompt': doc_config.SYSTEM_MSG_template_gen_view,
+                    'CONTENT_INSTRUCTION_RESP_T': {'High Level Design': hld_config.HLD_PROMPT_PROFESSIONAL},
+                    'CONTENT_INSTRUCTION_RESP_1': {'High Level Design': hld_config.HLD_PROMPT_PROFESSIONAL},
+                    'CONTENT_INSTRUCTION_RESP_2': {'High Level Design': hld_config.HLD_PROMPT_PROFESSIONAL},
+                }
+                
+                print(f"\n{'='*100}")
+                print(f"🎯 [HLD_CONFIG] PROFESSIONAL HLD CONFIGURATION LOADED")
+                print(f"{'='*100}")
+                print(f"📋 System Message: Expert Solution Architect (15+ years)")
+                print(f"📋 Prompt Length: {len(hld_config.HLD_PROMPT_PROFESSIONAL)} characters")
+                print(f"📋 Sections: 14 comprehensive sections")
+                print(f"📋 Features: Mermaid diagrams, API specs, DB design, Security, Performance")
+                print(f"{'='*100}\n")
+                
+                return config_dict
+            except ImportError as e:
+                print(f"❌ [getPromptConfig] Failed to import professional HLD config: {e}")
+                print(f"⚠️ Falling back to standard prompt_config.py")
+        
+        # For all other document types, use standard prompt_config.py
+        try:
+            print(f"📦 [getPromptConfig] Importing app.DocumentProcessor.prompt_config...")
+            import app.DocumentProcessor.prompt_config as doc_config
+            print(f"✅ [getPromptConfig] Import successful!")
+            
+            print(f"\n{'='*100}")
+            print(f"📝 [getPromptConfig] EXTRACTING PROMPTS FROM prompt_config.py")
+            print(f"{'='*100}")
+            
+            # Extract BRD prompts with detailed logging
+            print(f"\n🔍 [BRD_PROMPTS] Extracting BRD-related prompts...")
+            brd_prompt_dict = doc_config.brd_prompt
+            brd_prompt_2_dict = doc_config.brd_prompt_2
+            
+            print(f"📋 [BRD_PROMPTS] brd_prompt type: {type(brd_prompt_dict)}")
+            print(f"📋 [BRD_PROMPTS] brd_prompt keys: {list(brd_prompt_dict.keys()) if isinstance(brd_prompt_dict, dict) else 'Not a dict'}")
+            if isinstance(brd_prompt_dict, dict) and 'Business Requirements Document' in brd_prompt_dict:
+                brd_prompt_content = brd_prompt_dict['Business Requirements Document']
+                print(f"📝 [BRD_PROMPTS] brd_prompt content (first 200 chars):\n{brd_prompt_content[:200]}...")
+                print(f"📏 [BRD_PROMPTS] brd_prompt content length: {len(brd_prompt_content)} chars")
+            
+            print(f"\n📋 [BRD_PROMPTS] brd_prompt_2 type: {type(brd_prompt_2_dict)}")
+            print(f"📋 [BRD_PROMPTS] brd_prompt_2 keys: {list(brd_prompt_2_dict.keys()) if isinstance(brd_prompt_2_dict, dict) else 'Not a dict'}")
+            if isinstance(brd_prompt_2_dict, dict) and 'Business Requirements Document' in brd_prompt_2_dict:
+                brd_prompt_2_content = brd_prompt_2_dict['Business Requirements Document']
+                print(f"📝 [BRD_PROMPTS] brd_prompt_2 content (first 200 chars):\n{brd_prompt_2_content[:200]}...")
+                print(f"📏 [BRD_PROMPTS] brd_prompt_2 content length: {len(brd_prompt_2_content)} chars")
+            
+            # Extract base CONTENT_INSTRUCTION
+            print(f"\n🔍 [BASE_PROMPTS] Extracting CONTENT_INSTRUCTION...")
+            content_instruction = doc_config.CONTENT_INSTRUCTION
+            print(f"📋 [BASE_PROMPTS] CONTENT_INSTRUCTION type: {type(content_instruction)}")
+            print(f"📋 [BASE_PROMPTS] CONTENT_INSTRUCTION keys: {list(content_instruction.keys()) if isinstance(content_instruction, dict) else 'Not a dict'}")
+            if isinstance(content_instruction, dict) and 'Business Requirements Document' in content_instruction:
+                base_brd_content = content_instruction['Business Requirements Document']
+                print(f"📝 [BASE_PROMPTS] Base BRD prompt (first 200 chars):\n{base_brd_content[:200]}...")
+                print(f"📏 [BASE_PROMPTS] Base BRD prompt length: {len(base_brd_content)} chars")
+            
+            config_dict = {
+                'MODEL_TEMP_FOLDER': doc_config.MODEL_TEMP_FOLDER,
+                'UNDER_THE_HOOD': doc_config.UNDER_THE_HOOD,
+                'DEV_MODE': doc_config.DEV_MODE,
+                'section_count': doc_config.section_count,
+                'TEMP': doc_config.TEMP,
+                'MAX_TOKENS': doc_config.MAX_TOKENS,
+                'TOP_P': doc_config.TOP_P,
+                'FREQUENCY_PENALTY': doc_config.FREQUENCY_PENALTY,
+                'PRESENCE_PENALTY': doc_config.PRESENCE_PENALTY,
+                'SYSTEM_MSG': doc_config.SYSTEM_MSG,
+                'USER_MSG': doc_config.USER_MSG,
+                'REF_DOC': doc_config.REF_DOC,
+                'CONTENT_INSTRUCTION_BRD_TEPLATE': doc_config.CONTENT_INSTRUCTION_BRD_TEMPLATE,
+                'CONTENT_INSTRUCTION_USR_STORY': doc_config.CONTENT_INSTRUCTION_USR_STORY,
+                'brd_prompt': doc_config.brd_prompt,
+                'brd_prompt_2': doc_config.brd_prompt_2,
+                'epics_prompt': doc_config.epics_prompt,
+                'CONTENT_INSTRUCTION': doc_config.CONTENT_INSTRUCTION,
+                'CONTENT_INSTRUCTION_RESP_T': doc_config.CONTENT_INSTRUCTION_RESP_T,
+                'CONTENT_INSTRUCTION_RESP_1': doc_config.CONTENT_INSTRUCTION_RESP_1,
+                'CONTENT_INSTRUCTION_RESP_2': doc_config.CONTENT_INSTRUCTION_RESP_2,
+                'CONTENT_INSTRUCTION_RESP_5': doc_config.CONTENT_INSTRUCTION_RESP_5,
+                'CONTENT_INSTRUCTION_RESP_BACK_END': doc_config.CONTENT_INSTRUCTION_RESP_BACK_END,
+                'CONTENT_INSTRUCTION_RESP_6': doc_config.CONTENT_INSTRUCTION_RESP_6,
+                'CONTENT_INSTRUCTION_RESP_7': doc_config.CONTENT_INSTRUCTION_RESP_7,
+                'CONTENT_INSTRUCTION_RESP_8': doc_config.CONTENT_INSTRUCTION_RESP_8,
+                'context_template_generation_prompt': doc_config.context_template_generation_prompt,
+                'content_template_messages_prompt': doc_config.SYSTEM_MSG_template_gen_view
+            }
+            
+            print(f"\n{'='*100}")
+            print(f"✅ [getPromptConfig] CONFIG DICTIONARY CREATED")
+            print(f"{'='*100}")
+            print(f"📋 [getPromptConfig] Config keys: {list(config_dict.keys())}")
+            print(f"✅ [getPromptConfig] Using prompt_config.py from DocumentProcessor folder for '{generation_document_type}'")
+            print(f"{'='*100}\n")
+            return config_dict
+            
+        except ImportError as e:
+            print(f"❌ Failed to import DocumentProcessor prompt_config.py: {e}")
+            print(f"⚠️  Falling back to database config")
+    
+    # For other document types (test_case_gen, test_case_scenario, etc.), use their own prompt_config.py
     default_configs = {
         "test_case_gen": {
             "TEST_CASE_PROMPT": "Generate detailed test cases for the following content: "
@@ -130,58 +316,76 @@ def getPromptConfig(tenantId, generation_document_type):
     
     few_shot_config = default_configs.get(generation_document_type, {})
     
-    # Track which keys were set by prompt_config.py
-    prompt_config_keys = set()
+    # Handle code explanation, summary, and migration
+    if generation_document_type == "code_explain":
+        try:
+            from app.CODE_EXPLANATION import prompt_config as code_exp_config
+            config_dict = {
+                'code_summarization': code_exp_config.code_summarization,
+                'file_explanation': code_exp_config.file_explanation,
+                'each_line_explanation': code_exp_config.each_line_explanation,
+                'flowchart': code_exp_config.flowchart,
+                'file_relationship': code_exp_config.file_relationship,
+                'prompt_sql': code_exp_config.prompt_sql,
+                'Prompt_annotated_script': code_exp_config.Prompt_annotated_script,
+                'ref_doc': code_exp_config.ref_doc,
+                'SYSTEM_MSG1': code_exp_config.SYSTEM_MSG,
+                'USER_MSG': code_exp_config.USER_MSG,
+                'REF_DOC': code_exp_config.REF_DOC
+            }
+            return config_dict
+        except ImportError as e:
+            print(f"Could not import CODE_EXPLANATION prompt_config: {e}")
+        except Exception as e:
+            print(f"Error loading CODE_EXPLANATION config: {e}")
     
-    # First priority: Check prompt_config.py files
+    if generation_document_type == "code_summary":
+        try:
+            from app.CODE_SUMMARY import prompt_config as code_sum_config
+            return {
+                'code_summarization': code_sum_config.code_summarization,
+                'SYSTEM_MSG': code_sum_config.SYSTEM_MSG
+            }
+        except ImportError as e:
+            print(f"Could not import CODE_SUMMARY prompt_config: {e}")
+        except Exception as e:
+            print(f"Error loading CODE_SUMMARY config: {e}")
+    
+    if generation_document_type == "code_migration":
+        try:
+            from app.CODE_MIGRATION import prompt_config as code_mig_config
+            return {
+                'SYSTEM_MSG': code_mig_config.SYSTEM_MSG
+            }
+        except ImportError as e:
+            print(f"Could not import CODE_MIGRATION prompt_config: {e}")
+        except Exception as e:
+            print(f"Error loading CODE_MIGRATION config: {e}")
+    
+    if generation_document_type == "code_generation":
+        try:
+            from app.CODE_GENERATION import prompt_config as code_gen_config
+            return {
+                'code_generation_prompt': code_gen_config.code_generation_prompt,
+                'SYSTEM_MSG': code_gen_config.SYSTEM_MSG
+            }
+        except ImportError as e:
+            print(f"Could not import CODE_GENERATION prompt_config: {e}")
+        except Exception as e:
+            print(f"Error loading CODE_GENERATION config: {e}")
+    
+    # Try to import from their specific prompt_config.py files
     try:
         if generation_document_type == "test_case_gen":
             from app.TestCaseGeneration.test_case.prompt_config import TEST_CASE_PROMPT
             few_shot_config["TEST_CASE_PROMPT"] = TEST_CASE_PROMPT
-            prompt_config_keys.add("TEST_CASE_PROMPT")
-            print(f"Using prompt from prompt_config.py for {generation_document_type}")
+            print(f"✅ Using prompt_config.py for {generation_document_type}")
         elif generation_document_type == "test_case_scenario":
             from app.TestCaseScenarioGeneration.test_care_scenario.prompt_config import TEST_SCENARIO_PROMPT
             few_shot_config["TEST_SCENARIO_PROMPT"] = TEST_SCENARIO_PROMPT
-            prompt_config_keys.add("TEST_SCENARIO_PROMPT")
-            print(f"Using prompt from prompt_config.py for {generation_document_type}")
+            print(f"✅ Using prompt_config.py for {generation_document_type}")
     except ImportError as e:
-        print(f"Could not import from prompt_config.py: {e}")
-    
-    # Second priority: Check database (only for keys not already set by prompt_config.py)
-    try:
-        session_db = dbSession()
-        if session_db is None:
-            print("Database session unavailable - using defaults")
-            return few_shot_config
-        Document_Processor_Docs = ['Business Requirements Document', 'High Level Design', 'User Stories', 'Test Cases', 'High Level Design-v2', 'code generation'] 
-        if generation_document_type in Document_Processor_Docs:
-            generation_document_type = "Document Processor"
-        result = session_db.query(config).filter_by(tenantid=tenantId, generation_document_type=generation_document_type).all()
-        print(f"Database query results for tenantid={tenantId}, generation_document_type={generation_document_type}:")
-        for row in result:
-            print(f"  Row: tenantid={row.tenantid}, generation_document_type={row.generation_document_type}, json_data={row.json_data}")
-            if row.json_data is not None:
-                print(f"  Database contains: {row.json_data}")
-                # Only update keys that were NOT set by prompt_config.py
-                for key, value in row.json_data.items():
-                    if key not in prompt_config_keys:
-                        few_shot_config[key] = value
-                        # Handle different value types for logging
-                        if isinstance(value, str) and len(value) > 100:
-                            print(f"Using database value for {key}: {value[:100]}...")
-                        else:
-                            print(f"Using database value for {key}: {value}")
-                    else:
-                        print(f"Keeping prompt_config.py value for {key}")
-    except Exception as e:
-        print(f"Database lookup failed: {type(e).__name__}")
-        print(f"Falling back to default configuration for {generation_document_type}")
-        try:
-            if session_db:
-                session_db.rollback()
-        except Exception:
-            pass
+        print(f"⚠️  Could not import from prompt_config.py: {e}")
     
     return few_shot_config
 
@@ -805,6 +1009,66 @@ def test_case_scenario():
             "message": f"An unexpected error occurred: {str(e)}",
             "timestamp": str(datetime.now())
         })
+     
+@app.route('/generate', methods=['POST'])
+def generate():
+    print("\n" + "="*100)
+    print("🚀 [API] /generate ENDPOINT CALLED")
+    print("="*100)
+    
+    json_data = request.get_json(force=True)
+    print(f"📥 [API] Request Data: {json.dumps({k: str(v)[:100] for k, v in json_data.items()}, indent=2)}")
+    
+    tenantId = json_data['tenantId']
+    generation_document_type = json_data['generation_document_type']
+    
+    print(f"\n🔧 [API] Calling getPromptConfig(tenantId={tenantId}, type='{generation_document_type}')")
+    config = getPromptConfig(tenantId, generation_document_type)
+    print(f"✅ [API] Config retrieved with keys: {list(config.keys()) if config else 'None'}")
+    print(f"\n{'='*80}")
+    print(f"📋 PROMPT CONFIG SOURCE for '{generation_document_type}':")
+    print(f"{'='*80}")
+    print(f"Config keys: {list(config.keys()) if config else 'None'}")
+    if config and 'SYSTEM_MSG' in config:
+        print(f"SYSTEM_MSG (first 100 chars): {config['SYSTEM_MSG'][:100]}...")
+    if config and 'CONTENT_INSTRUCTION' in config:
+        print(f"CONTENT_INSTRUCTION keys: {list(config['CONTENT_INSTRUCTION'].keys()) if isinstance(config.get('CONTENT_INSTRUCTION'), dict) else 'Not a dict'}")
+    print(f"Source: prompt_config.py (DocumentProcessor folder)")
+    print(f"{'='*80}\n")
+    if 'generation_document_type' in json_data:
+        generation_document_type = json_data['generation_document_type']
+        input_document_type = json_data.get('input_document_type', 'Unknown')
+        input_document = json_data.get('input_document', '')
+        
+        # Support both azure_blob_url and s3_url (legacy)
+        azure_url = None
+        if 'azure_blob_url' in json_data:
+            azure_url = json_data['azure_blob_url']
+        elif 's3_url' in json_data:
+            azure_url = json_data['s3_url']
+        
+        context = json_data.get('context', None)
+
+        print(f"\n🔄 [API] Calling document_processor()")
+        print(f"   - generation_document_type: {generation_document_type}")
+        print(f"   - input_document_type: {input_document_type}")
+        print(f"   - context length: {len(str(context)) if context else 0}")
+        print(f"   - azure_url: {azure_url}")
+        
+        result = document_processor(
+            generation_document_type,
+            context,
+            input_document_type,
+            input_document, azure_url, config)
+        
+        print(f"\n✅ [API] document_processor() completed")
+        print(f"📤 [API] Returning response")
+        print("="*100 + "\n")
+        
+        return result
+    else:
+        logging.info("Invalid JSON payload")
+        return json_message_response(False, 400, "Invalid JSON payload")
 
 # Async processing endpoint for very large files
 @app.route('/generate/test_case_scenario/async', methods=['POST'])
@@ -1358,7 +1622,7 @@ def pdf_img_txt_analysis():
         # Get URL from request - Azure only
         from app.azure_blob_utils import normalize_azure_url
         
-        # Handle both azure_blob_url and s3_url (Node.js compatibility)
+        # Handle multiple field names (Node.js compatibility)
         file_url = None
         if 'azure_blob_url' in json_data:
             file_url = json_data['azure_blob_url']
@@ -1366,6 +1630,9 @@ def pdf_img_txt_analysis():
         elif 's3_url' in json_data:
             file_url = json_data['s3_url']
             print("Using S3 URL (legacy):", file_url)
+        elif 'input_file' in json_data:
+            file_url = json_data['input_file']
+            print("Using input_file:", file_url)
         
         if not file_url or file_url.strip() == '':
             return json_response(True, 200, {
@@ -1454,6 +1721,167 @@ def pdf_img_txt_analysis():
     except Exception as e:
         print(f"PDF analysis error: {type(e).__name__}")
         return json_message_response(False, 500, "PDF analysis failed")
+
+# API 5: Code Explanation
+@app.route('/generate/code_explain', methods=['POST'])
+def code_explain():
+    try:
+        print("Code Explanation API")
+        json_data = request.get_json(force=True)
+        tenantId = json_data.get('tenantId', 1)
+        generation_document_type = "code_explain"
+        config = getPromptConfig(tenantId, generation_document_type)
+        print("code_explain config:", config)
+        
+        # Handle Azure Blob URL - support multiple field names
+        azure_url = None
+        if 'azure_blob_url' in json_data:
+            azure_url = json_data['azure_blob_url']
+        elif 's3_url' in json_data:
+            azure_url = json_data['s3_url']
+        elif 'input_file' in json_data:
+            azure_url = json_data['input_file']
+        
+        if not azure_url:
+            return json_message_response(False, 400, "Missing azure_blob_url, s3_url, or input_file")
+        
+        # Import and call code explanation
+        from app.CODE_EXPLANATION.code_explanation import code_explanation
+        response = code_explanation(azure_url, config, tenantId)
+        return response
+    except Exception as e:
+        print(f"Code explanation error: {type(e).__name__}: {e}")
+        return json_message_response(False, 500, "Code explanation failed")
+
+# API 6: Code Summary
+@app.route('/generate/code_summarize', methods=['POST'])
+def code_summary_api():
+    try:
+        print("Code Summary API")
+        json_data = request.get_json(force=True)
+        tenantId = json_data.get('tenantId', 1)
+        generation_document_type = "code_summary"
+        config = getPromptConfig(tenantId, generation_document_type)
+        print("code_summary config:", config)
+        
+        # Handle Azure Blob URL - support multiple field names
+        azure_url = None
+        if 'azure_blob_url' in json_data:
+            azure_url = json_data['azure_blob_url']
+        elif 's3_url' in json_data:
+            azure_url = json_data['s3_url']
+        elif 'input_file' in json_data:
+            azure_url = json_data['input_file']
+        
+        if not azure_url:
+            return json_message_response(False, 400, "Missing azure_blob_url, s3_url, or input_file")
+        
+        # Import and call code summary
+        from app.CODE_SUMMARY.code_summary import code_summary
+        response = code_summary(azure_url, config)
+        return response
+    except Exception as e:
+        print(f"Code summary error: {type(e).__name__}: {e}")
+        return json_message_response(False, 500, "Code summary failed")
+
+# API 7: Code Migration
+@app.route('/generate/code_migrate', methods=['POST'])
+def code_migration_api():
+    try:
+        print("Code Migration API")
+        json_data = request.get_json(force=True)
+        tenantId = json_data.get('tenantId', 1)
+        generation_document_type = "code_migration"
+        config = getPromptConfig(tenantId, generation_document_type)
+        print("code_migration config:", config)
+        
+        # Handle Azure Blob URL - support multiple field names
+        azure_url = None
+        if 'azure_blob_url' in json_data:
+            azure_url = json_data['azure_blob_url']
+        elif 's3_url' in json_data:
+            azure_url = json_data['s3_url']
+        elif 'input_file' in json_data:
+            azure_url = json_data['input_file']
+        
+        if not azure_url:
+            return json_message_response(False, 400, "Missing azure_blob_url, s3_url, or input_file")
+        
+        # Get output language
+        output_language = json_data.get('output_language', 'Python')
+        
+        # Import and call code migration
+        from app.CODE_MIGRATION.views import code_migration_a
+        response = code_migration_a(azure_url, output_language, config)
+        return response
+    except Exception as e:
+        print(f"Code migration error: {type(e).__name__}: {e}")
+        return json_message_response(False, 500, "Code migration failed")
+
+# API 8: Code Generation
+@app.route('/generate/code_generation', methods=['POST'])
+def code_generation_api():
+    try:
+        print("Code Generation API")
+        json_data = request.get_json(force=True)
+        print(f"Received JSON data: {json_data}")
+        print(f"JSON keys: {list(json_data.keys())}")
+        
+        tenantId = json_data.get('tenantId', 1)
+        generation_document_type = "code_generation"
+        config = getPromptConfig(tenantId, generation_document_type)
+        print("code_generation config:", config)
+        
+        # Handle Azure Blob URL - support multiple field names
+        azure_url = None
+        if 'azure_blob_url' in json_data:
+            azure_url = json_data['azure_blob_url']
+            print(f"Found azure_blob_url: {azure_url}")
+        elif 's3_url' in json_data:
+            azure_url = json_data['s3_url']
+            print(f"Found s3_url: {azure_url}")
+        elif 'input_file' in json_data:
+            azure_url = json_data['input_file']
+            print(f"Found input_file: {azure_url}")
+        else:
+            print(f"No URL field found. Available keys: {list(json_data.keys())}")
+        
+        if not azure_url:
+            return json_message_response(False, 400, f"Missing azure_blob_url, s3_url, or input_file. Received keys: {list(json_data.keys())}")
+        
+        # Get programming language from multiple sources
+        programming_language = json_data.get('programming_language')
+        
+        # If not in programming_language field, check context field
+        if not programming_language and 'context' in json_data:
+            context = json_data['context'].lower()
+            if 'java' in context:
+                programming_language = 'Java'
+            elif 'python' in context:
+                programming_language = 'Python'
+            elif 'javascript' in context or 'js' in context:
+                programming_language = 'JavaScript'
+            elif 'c#' in context or 'csharp' in context:
+                programming_language = 'C#'
+            elif 'go' in context and 'golang' in context:
+                programming_language = 'Go'
+        
+        # Default to Python if still not found
+        if not programming_language:
+            programming_language = 'Python'
+            
+        print(f"Programming language: {programming_language}")
+        
+        # Import and call code generation
+        from app.CODE_GENERATION.code_generation import code_generation
+        print(f"Calling code_generation with URL: {azure_url}")
+        response = code_generation(azure_url, config, programming_language)
+        return response
+    except Exception as e:
+        print(f"Code generation error: {type(e).__name__}: {e}")
+        import traceback
+        traceback.print_exc()
+        return json_message_response(False, 500, f"Code generation failed: {str(e)}")
 
 # Azure Blob Upload API (needed for file uploads)
 @app.route('/azure/upload', methods=['POST'])
