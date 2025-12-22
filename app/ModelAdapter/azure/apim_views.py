@@ -3,7 +3,7 @@ import time
 import app.config as config
 from app.utils.response_cache import response_cache
 
-def apim_gpt_inference(input_prompt, max_tokens=4000, temperature=0.1, top_p=0.8, system_msg=None):
+def apim_gpt_inference(input_prompt, max_tokens=16000, temperature=0.1, top_p=0.8, system_msg=None):
     """Secure OpenAI inference through APIM"""
     
     if not input_prompt or len(input_prompt.strip()) == 0:
@@ -23,7 +23,7 @@ def apim_gpt_inference(input_prompt, max_tokens=4000, temperature=0.1, top_p=0.8
     print(f"🎛️ AI PARAMETERS: temp={temperature}, top_p={top_p}, max_tokens={max_tokens}")
     
     # Use custom system message if provided, otherwise use default
-    system_text = system_msg if system_msg else "You are an AI assistant that helps people find information."
+    system_text = system_msg if system_msg else "You are a helpful assistant."
     
     # Limit prompt size
     if len(input_prompt) > 50000:
@@ -48,21 +48,11 @@ def apim_gpt_inference(input_prompt, max_tokens=4000, temperature=0.1, top_p=0.8
     messages = [
         {
             "role": "system",
-            "content": [
-                {
-                    "type": "text",
-                    "text": system_text
-                }
-            ]
+            "content": system_text
         },
         {
             "role": "user",
-            "content": [
-                {
-                    "type": "text",
-                    "text": input_prompt
-                }
-            ]
+            "content": input_prompt
         }
     ]
     

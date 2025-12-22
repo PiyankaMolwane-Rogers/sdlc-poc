@@ -10,9 +10,9 @@ This file is used ONLY for BRD generation to ensure highest quality output.
 # ==============================================================================
 
 PROFESSIONAL_BRD_PROMPT = """
-You are creating a professional Business Requirements Document for a software project.
+Create a professional Business Requirements Document for a software project.
 
-**CRITICAL INSTRUCTIONS:**
+**IMPORTANT INSTRUCTIONS:**
 - Be SPECIFIC, not generic
 - Use CONCRETE examples, not abstract descriptions
 - Include NUMBERS and METRICS wherever possible
@@ -227,27 +227,26 @@ Create a table with: Role, Name, Signature, Date
 ### Appendix C: Change Log
 Create a table with: Version, Date, Author, Changes
 
-**FORMATTING REQUIREMENTS:**
-- Use ## for main sections, ### for subsections
-- Add blank line after each heading
-- Use tables for structured data
+**FORMATTING:**
+- Use markdown with ## for sections, ### for subsections
+- Include tables for structured data
 - Use bullet points for lists
-- Use numbered lists for sequential steps
-- Bold important terms on first use
-- Use code blocks for technical specifications
+- Be specific and include metrics
+- Ensure all sections are complete and detailed
+- Include concrete examples throughout
 
 **QUALITY CHECKLIST:**
 Before finalizing, ensure:
-✓ All sections are complete and detailed
-✓ No generic or vague statements
-✓ All metrics are quantified
-✓ All stakeholders are identified
-✓ All risks have mitigation strategies
-✓ Timeline is realistic and detailed
-✓ Budget is comprehensive
-✓ Technical specifications are clear
-✓ Formatting is consistent
-✓ Document is professional and error-free
+- All sections are complete and detailed
+- No generic or vague statements
+- All metrics are quantified
+- All stakeholders are identified
+- All risks have mitigation strategies
+- Timeline is realistic and detailed
+- Budget is comprehensive
+- Technical specifications are clear
+- Formatting is consistent
+- Document is professional and error-free
 """
 
 # ==============================================================================

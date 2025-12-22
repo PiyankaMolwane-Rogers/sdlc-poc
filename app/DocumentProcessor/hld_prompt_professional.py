@@ -5,9 +5,9 @@
 # Optimized for Azure OpenAI GPT-4 with detailed technical specifications
 
 HLD_PROMPT_PROFESSIONAL = """
-You are creating a professional High-Level Design (HLD) document for an enterprise software system.
+Create a professional High-Level Design (HLD) document for an enterprise software system.
 
-**CRITICAL INSTRUCTIONS:**
+**IMPORTANT INSTRUCTIONS:**
 - Act as a team of senior architects and technical leads
 - Be SPECIFIC and TECHNICAL, not generic
 - Include DIAGRAMS using Mermaid syntax
@@ -668,25 +668,24 @@ graph LR
 
 ---
 
-**FORMATTING REQUIREMENTS:**
+**FORMATTING:**
 - Use ## for main sections, ### for subsections
 - Add blank line after each heading
-- Use Mermaid diagrams for all architecture and flow diagrams
+- Use Mermaid diagrams for architecture and flow diagrams
 - Use tables for structured data
 - Use code blocks for JSON, SQL, and configuration examples
-- Bold important terms on first use
 - Include specific numbers, versions, and metrics
 
 **QUALITY CHECKLIST:**
 Before finalizing, ensure:
-✓ All sections are complete and detailed
-✓ All diagrams are in valid Mermaid syntax
-✓ All technology choices are justified
-✓ All BRD requirements are addressed
-✓ All integrations are documented
-✓ Security and performance are thoroughly covered
-✓ Deployment strategy is clear
-✓ Monitoring and error handling are defined
-✓ Risks are identified with mitigation
-✓ Document is professional and error-free
+- All sections complete and detailed
+- All diagrams in valid Mermaid syntax
+- All technology choices justified
+- All BRD requirements addressed
+- All integrations documented
+- Security and performance thoroughly covered
+- Deployment strategy clear
+- Monitoring and error handling defined
+- Risks identified with mitigation
+- Document is professional and error-free
 """

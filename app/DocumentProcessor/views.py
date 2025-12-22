@@ -569,17 +569,37 @@ class DocumentProcessor:
         return res_brd_out
 
     def generate_brd_template(self):
+        print("\n" + "="*100)
+        print("🎯 [BRD_TEMPLATE] generate_brd_template() CALLED - USER TEMPLATE MODE")
+        print("="*100)
+        
         config = self.config
         logging.info('Generating BRD Template')
         self.set_generation_document_type_b()
         contexts = self.context
+        
+        print(f"📋 [BRD_TEMPLATE] Context length: {len(contexts)} chars")
+        print(f"📝 [BRD_TEMPLATE] Extracted sections from user template: {len(self.content_instruction_brd)} chars")
+        print(f"📄 [BRD_TEMPLATE] User template sections preview: {self.content_instruction_brd[:200]}...\n")
+        
+        # Generate BRD using user's template structure
+        # The content_instruction_brd already contains the extracted sections from user's template
+        print("🔧 [BRD_TEMPLATE] Step 1: Generating BRD with USER'S template sections...")
         msg_b = self.generate_message(contexts, self.content_instruction_brd)
         resp_b = self.response_function(msg_b)
         str_b = resp_b.choices[0].message.content
-
-        msg = self.generate_message(str_b, config["CONTENT_INSTRUCTION_BRD_TEPLATE"][self.generation_document_type_b])
-        resp = self.response_function(msg)
-        return resp.choices[0].message.content
+        print(f"✅ [BRD_TEMPLATE] Step 1 Complete: Generated {len(str_b)} chars\n")
+        
+        # Return BRD with user's template structure preserved
+        # DO NOT apply our professional BRD prompt - user's template is the authority
+        print("="*100)
+        print("✅ [BRD_TEMPLATE] RETURNING BRD WITH USER'S TEMPLATE STRUCTURE PRESERVED")
+        print("🚫 [BRD_TEMPLATE] NOT applying our professional BRD prompt (user's template is authority)")
+        print(f"📊 [BRD_TEMPLATE] Final output: {len(str_b)} chars")
+        print(f"📄 [BRD_TEMPLATE] Output preview: {str_b[:300]}...")
+        print("="*100 + "\n")
+        
+        return str_b
     
     def process_document_context(self):
         if self.input_document not in (None, "NA", ""):
@@ -865,31 +885,38 @@ class DocumentProcessor:
         config = self.config
         from app.ModelAdapter.azure.views import azure_adapter_view
         
+        # Define mock classes at function level (before try block)
+        class MockResponse:
+            pass
+        
+        class MockMessage:
+            def __init__(self, content):
+                self.content = content
+        
+        class MockChoice:
+            def __init__(self, content):
+                self.message = MockMessage(content)
+        
         try:
-            # Convert messages to prompt string
-            prompt = ""
+            # Extract system message and user prompt separately
+            system_msg = None
+            user_prompt = ""
+            
             for message in msg:
                 role = message.get('role', '')
                 content = message.get('content', '')
                 if role == 'system':
-                    prompt += f"System: {content}\n\n"
+                    system_msg = content
                 elif role == 'user':
-                    prompt += f"{content}\n"
+                    user_prompt = content
             
-            response = azure_adapter_view(prompt)
+            # Call azure_adapter_view with system message parameter
+            response = azure_adapter_view(
+                prompt_input=user_prompt,
+                system_msg=system_msg if system_msg else "You are a helpful assistant."
+            )
             
             # Convert to old format for compatibility
-            class MockResponse:
-                pass
-            
-            class MockMessage:
-                def __init__(self, content):
-                    self.content = content
-            
-            class MockChoice:
-                def __init__(self, content):
-                    self.message = MockMessage(content)
-            
             mock_response = MockResponse()
             mock_response.choices = [MockChoice(response)]
             
