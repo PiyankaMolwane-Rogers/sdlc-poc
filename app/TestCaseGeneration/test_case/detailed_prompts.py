@@ -6,7 +6,7 @@ DETAILED_HLD_PROMPT = """🚨 CRITICAL: GENERATE EXTREMELY DETAILED TEST CASES -
 
 ⚠️ MANDATORY: DO NOT generate section headers, summaries, or introductions
 ⚠️ MANDATORY: Start IMMEDIATELY with **Test Case [1.1]:** format
-⚠️ MANDATORY: Generate MINIMUM 3 complete test cases per section
+⚠️ MANDATORY: Generate MINIMUM 10 complete test cases per section (3 positive, 4 negative, 2 boundary, 1 security)
 
 MANDATORY DETAILED OUTPUT RULES:
 1. EVERY test case MUST reference SPECIFIC technical details from the HLD document
@@ -59,7 +59,9 @@ CONTEXT TO ANALYZE: {context}
 HLD DOCUMENT CONTENT TO PROCESS:
 {content}
 
-🚨 GENERATE MINIMUM 3 DETAILED TEST CASES PER SECTION - NO SHORTCUTS ALLOWED"""
+🚨🚨🚨 MANDATORY: GENERATE EXACTLY 10 TEST CASES PER SECTION 🚨🚨🚨
+Breakdown: 3 POSITIVE + 4 NEGATIVE + 2 BOUNDARY + 1 SECURITY = 10 TOTAL
+DO NOT STOP UNTIL ALL 10 TEST CASES ARE COMPLETE - NO SHORTCUTS ALLOWED"""
 
 DETAILED_USER_STORY_PROMPT = """🚨 CRITICAL: GENERATE EXTREMELY DETAILED TEST CASES FROM USER STORY - NO HIGH-LEVEL CONTENT
 
@@ -151,6 +153,87 @@ def get_detailed_prompt(version_type: str, context: str = "", content: str = "")
     elif version_type == "test_scenario":
         print(f"   Using DETAILED_TEST_SCENARIO_PROMPT")
         prompt = DETAILED_TEST_SCENARIO_PROMPT.format(context=context, content=content)
+    elif version_type == "sit":
+        print(f"   Using PRODUCTION-GRADE SIT_PROMPT with MANDATORY 10+ test cases")
+        from app.TestCaseGeneration.test_case.prompt_config import build_sit_prompt
+        
+        # CRITICAL: Add count enforcement at START (before main prompt)
+        count_enforcement_start = """
+🚨🚨🚨 CRITICAL: THIS IS AN AUTOMATED API CALL - NOT A CHAT 🚨🚨🚨
+
+⛔ FORBIDDEN PHRASES - DO NOT WRITE:
+   ❌ "Let me know if you'd like me to continue"
+   ❌ "Would you like me to generate more test cases?"
+   ❌ "Additional test cases will follow"
+   ❌ "Due to length constraints, only X test cases provided"
+   ❌ "(Continue with remaining test cases...)"
+   ❌ "NOTE: Remaining test cases..."
+
+✅ REQUIRED: GENERATE ALL 10 TEST CASES NOW - NO STOPPING
+✅ THIS IS ONE COMPLETE API RESPONSE - NOT A MULTI-TURN CONVERSATION
+
+You MUST generate EXACTLY 10 DIFFERENT test cases in this EXACT order:
+
+✅ Test Case 1.1 [POSITIVE] - Valid data with all required fields
+✅ Test Case 1.2 [POSITIVE] - Valid data with optional fields
+✅ Test Case 1.3 [POSITIVE] - Valid data with special characters
+✅ Test Case 1.4 [NEGATIVE] - Invalid/missing customer ID → HTTP 400
+✅ Test Case 1.5 [NEGATIVE] - Missing mandatory field (email/name) → HTTP 400
+✅ Test Case 1.6 [NEGATIVE] - Malformed JSON request → HTTP 400
+✅ Test Case 1.7 [NEGATIVE] - Invalid email format → HTTP 400
+✅ Test Case 1.8 [BOUNDARY] - Field length 255 chars (valid) and 256 chars (invalid)
+✅ Test Case 1.9 [BOUNDARY] - Numeric boundaries (min/max values)
+✅ Test Case 1.10 [SECURITY] - Missing/expired JWT token → HTTP 401
+
+⛔ DO NOT WRITE: "(Continue with remaining test cases...)"
+⛔ DO NOT WRITE: "Let me know if you'd like me to continue"
+⛔ WRITE ALL 10 TEST CASES NOW - NO EXCEPTIONS
+═══════════════════════════════════════════════════════════════════════════════
+
+"""
+        
+        # Build main prompt
+        prompt = build_sit_prompt(context=context, sit_content=content, mode="standard")
+        
+        # Add count enforcement at END (after main prompt)
+        count_enforcement_end = """
+
+═══════════════════════════════════════════════════════════════════════════════
+⛔⛔⛔ FINAL REMINDER - NO CONVERSATION ALLOWED ⛔⛔⛔
+
+You MUST generate ALL 10 test cases NOW. DO NOT:
+❌ Write "(Continue with remaining test cases...)"
+❌ Write "Let me know if you'd like me to continue"
+❌ Write "NOTE: Remaining test cases will follow..."
+❌ Ask for permission to continue
+❌ Stop before Test Case 1.10
+
+You MUST:
+✅ Write Test Case 1.1 through 1.10 in FULL
+✅ Include ALL 13 fields for EACH test case
+✅ Complete the response in ONE API call
+
+CHECKLIST - ALL 10 MUST BE PRESENT:
+1️⃣ Test Case 1.1: Valid customer with required fields only
+2️⃣ Test Case 1.2: Valid customer with optional fields (phone, address)
+3️⃣ Test Case 1.3: Valid customer with special chars (O'Connor, etc.)
+4️⃣ Test Case 1.4: Invalid customer ID (not in CBS) → ERR_INVALID_CUSTOMER_ID
+5️⃣ Test Case 1.5: Missing mandatory field (no email) → ERR_MISSING_FIELD
+6️⃣ Test Case 1.6: Malformed JSON (missing brace) → ERR_MALFORMED_JSON
+7️⃣ Test Case 1.7: Invalid email format (no @) → ERR_INVALID_EMAIL
+8️⃣ Test Case 1.8: Name field 255 chars (valid) vs 256 chars (invalid)
+9️⃣ Test Case 1.9: Numeric field boundaries (phone: 0-9999999999)
+🔟 Test Case 1.10: Missing JWT token → HTTP 401 Unauthorized
+
+IF YOUR RESPONSE ENDS BEFORE TEST CASE 1.10, IT WILL BE REJECTED.
+
+🔴 SYSTEM INSTRUCTION: You are in API mode. Complete responses only. No conversation.
+🔴 TOKEN BUDGET: You have sufficient tokens. Use them to generate ALL 10 test cases.
+🔴 RESPONSE VALIDATION: System will check for Test Case 1.10. Missing = FAILURE.
+═══════════════════════════════════════════════════════════════════════════════
+"""
+        
+        prompt = count_enforcement_start + prompt + count_enforcement_end
     else:
         print(f"   Unknown version type, using DETAILED_HLD_PROMPT as fallback")
         prompt = DETAILED_HLD_PROMPT.format(context=context, content=content)

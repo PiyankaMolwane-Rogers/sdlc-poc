@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "file_name": "HLD (2).docx",
+    "extraction_date": "2026-01-14T12:13:14.396318",
+    "file_size_mb": 0.01571941375732422,
+    "chunked": false
+  },
+  "statistics": {
+    "total_paragraphs": 251,
+    "total_tables": 3,
+    "total_images": 0,
+    "total_headers": 1,
+    "total_footers": 1,
+    "total_chars": 15103,
+    "chunks_created": 0,
+    "extraction_time": 0.473009
+  },
+  "headers_footers": {
+    "headers": [
+      "Generated DOCX"
+    ],
+    "footers": [
+      "Page "
+    ]
+  },
+  "total_blocks": 254,
+  "total_chunks": 0,
+  "sample_content": [
+    {
+      "type": "paragraph",
+      "preview": "{'text': 'Document Title', 'style': 'Title', 'alignment': 'CENTER (1)', 'runs': [{'text': 'Document Title', 'bold': None, 'italic': None, 'underline': None, 'font_size': None, 'font_name': None}]}"
+    },
+    {
+      "type": "paragraph",
+      "preview": "{'text': 'High Level Design (HLD)', 'style': 'Normal', 'alignment': 'LEFT', 'runs': [{'text': 'High Level Design (HLD)', 'bold': None, 'italic': None, 'underline': None, 'font_size': None, 'font_name'..."
+    },
+    {
+      "type": "paragraph",
+      "preview": "{'text': '────────────────────────────', 'style': 'Normal', 'alignment': 'LEFT', 'runs': [{'text': '────────────────────────────', 'bold': None, 'italic': None, 'underline': None, 'font_size': None, '..."
+    }
+  ]
+}

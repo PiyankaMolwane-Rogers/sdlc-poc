@@ -72,12 +72,13 @@ def parse_single_detailed_case(block: str) -> Dict[str, str]:
     print(f"   Block length: {len(block)} chars")
     print(f"   Block preview: {block[:200]}...")
     
-    # Initialize 12-field structure
+    # Initialize 13-field structure (includes Integration_Flow for SIT)
     test_case = {
         'Test_ID': '',
         'Title': '',
         'Category': '',
         'Impacted_Systems': '',
+        'Integration_Flow': '',  # SIT-specific field
         'Flow': '',
         'Priority': '',
         'Preconditions': '',
@@ -88,7 +89,7 @@ def parse_single_detailed_case(block: str) -> Dict[str, str]:
         'Automation_Candidate': '',
         'Traceability': ''
     }
-    print(f"   Initialized 12-field structure")
+    print(f"   Initialized 13-field structure (with Integration_Flow for SIT)")
     
     # Field mapping patterns (exact matches)
     field_patterns = {
@@ -114,6 +115,11 @@ def parse_single_detailed_case(block: str) -> Dict[str, str]:
             r'\*\*Impacted_Systems:\*\*\s*(.+?)(?=\*\*|\n|$)',
             r'Impacted_Systems:\s*(.+?)(?=\n|$)',
             r'Impacted Systems:\s*(.+?)(?=\n|$)'
+        ],
+        'Integration_Flow': [
+            r'\*\*Integration_Flow:\*\*\s*(.+?)(?=\*\*|\n|$)',
+            r'Integration_Flow:\s*(.+?)(?=\n|$)',
+            r'Integration Flow:\s*(.+?)(?=\n|$)'
         ],
         'Flow': [
             r'\*\*Flow:\*\*\s*(.+?)(?=\*\*|\n|$)',
@@ -304,20 +310,30 @@ def validate_case_completeness(test_case: Dict[str, str]) -> bool:
     return True
 
 def format_for_excel_output(parsed_cases: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    """Format parsed cases for Excel output with proper column mapping"""
+    """Format parsed cases for Excel output with proper column mapping (13 fields for SIT)"""
     
     excel_formatted = []
     
     for case in parsed_cases:
+        # Handle Integration_Flow extraction from Flow if needed
+        integration_flow = case.get('Integration_Flow', '')
+        flow = case.get('Flow', '')
+        
+        # If Integration_Flow is empty but Flow contains arrow, use Flow as Integration_Flow
+        if not integration_flow and flow and '→' in flow:
+            integration_flow = flow
+            flow = ''  # Clear Flow to avoid duplication
+        
         excel_row = {
             'Test_ID': case.get('Test_ID', ''),
             'Title': case.get('Title', ''),
             'Category': case.get('Category', 'Functional'),
             'Impacted_Systems': case.get('Impacted_Systems', ''),
-            'Flow': case.get('Flow', ''),
+            'Integration_Flow': integration_flow,  # SIT-specific
+            'Flow': flow,
             'Priority': case.get('Priority', 'High'),
             'Preconditions': case.get('Preconditions', ''),
-            'Test_data': case.get('Test_data', ''),
+            'Test_Data': case.get('Test_data', case.get('Test_Data', '')),
             'Steps': case.get('Steps', ''),
             'Expected_Result': case.get('Expected_Result', ''),
             'Negative': case.get('Negative', 'No'),

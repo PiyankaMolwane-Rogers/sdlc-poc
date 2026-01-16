@@ -13,16 +13,17 @@ def format_for_excel_output(test_cases: List[Dict[str, Any]]) -> str:
     print(f"\n📊 [FIXED_EXCEL_FORMATTER] format_for_excel_output() called")
     print(f"   Input test cases: {len(test_cases)}")
     
-    # Define the EXACT 13-field order as specified in prompt
+    # Define the EXACT 13-field order for SIT (includes Integration_Flow)
     FIELD_ORDER = [
         'Test_ID',
         'Title', 
         'Category',
         'Impacted_Systems',
+        'Integration_Flow',  # SIT-specific field
         'Flow',
         'Priority',
         'Preconditions',
-        'Test_data',
+        'Test_Data',  # Changed from Test_data for consistency
         'Steps',
         'Expected_Result',
         'Negative',
@@ -38,7 +39,19 @@ def format_for_excel_output(test_cases: List[Dict[str, Any]]) -> str:
         # Create row with exact field order
         row = {}
         for field in FIELD_ORDER:
-            value = test_case.get(field, '')
+            # Handle field name variations
+            if field == 'Test_Data':
+                value = test_case.get('Test_Data', test_case.get('Test_data', ''))
+            elif field == 'Integration_Flow':
+                # For SIT, use Integration_Flow; for others, use Flow as fallback
+                value = test_case.get('Integration_Flow', '')
+                if not value:
+                    # If Integration_Flow is empty, try to extract from Flow field
+                    flow_value = test_case.get('Flow', '')
+                    if flow_value and '→' in flow_value:
+                        value = flow_value  # Use Flow as Integration_Flow if it contains arrow
+            else:
+                value = test_case.get(field, '')
             
             # Format Steps field with proper line breaks
             if field == 'Steps' and value:
@@ -145,10 +158,11 @@ def extract_all_test_cases_from_response(response_data: Dict[str, Any]) -> List[
                 'Title': item.get('subject', 'Generated Test Case'),
                 'Category': 'Functional',
                 'Impacted_Systems': 'System Under Test',
+                'Integration_Flow': '',  # SIT-specific field
                 'Flow': 'Test Flow',
                 'Priority': 'High',
                 'Preconditions': 'System is ready for testing',
-                'Test_data': 'Test data as required',
+                'Test_Data': 'Test data as required',
                 'Steps': item.get('description', 'Execute test steps'),
                 'Expected_Result': 'Test should pass successfully',
                 'Negative': 'No',

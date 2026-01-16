@@ -5,8 +5,6 @@ Enhanced Azure Adapter with Parameter Tracking and Detailed Output Focus
 import os
 import logging
 import app.config as config
-from app.utils.enhanced_cache import enhanced_cache
-from app.utils.enterprise_smart_cache import enterprise_cache
 import time
 from datetime import datetime
 
@@ -53,14 +51,8 @@ def enhanced_gpt_inference(input_prompt, force_detailed=True, custom_params=None
     
     logger.info(f"Enhanced inference with detailed params: {detailed_params}")
     
-    # Check enhanced cache with parameters
-    print(f"   Checking enhanced cache...")
-    cached_response = enhanced_cache.get_response(input_prompt, detailed_params)
-    if cached_response:
-        print(f"   🎯 Cache hit! Returning cached response ({len(cached_response)} chars)")
-        return cached_response
-    
-    print(f"   🔍 Cache miss, proceeding with API call")
+    # Call API directly without cache
+    print(f"   🔍 Making API call")
     
     # Add detailed output instruction to prompt
     if force_detailed:
@@ -110,10 +102,6 @@ def enhanced_gpt_inference(input_prompt, force_detailed=True, custom_params=None
             if not resp_t:
                 logger.warning("Empty response content from APIM")
                 return ""
-            
-            # Store in enhanced cache with parameters
-            print(f"   Storing response in enhanced cache...")
-            enhanced_cache.store_response(input_prompt, resp_t, detailed_params)
             
             logger.info(f"Enhanced detailed response generated: {len(resp_t)} characters")
             print(f"   ✅ Response generated successfully: {len(resp_t)} chars")
@@ -167,19 +155,13 @@ def enhanced_azure_adapter_view(prompt_input, version_type="hld", force_detailed
             "seed": 42
         }
         
-        # Use smart cache with context awareness
+        # Generate response directly
         def generate_response():
             print(f"   🔄 Generating new response with enhanced_gpt_inference...")
             return enhanced_gpt_inference(prompt_input, force_detailed=force_detailed, custom_params=detailed_params)
         
-        # Get response from smart cache or generate new
-        response_text = enterprise_cache.get_or_generate(
-            document_content=document_content or prompt_input,
-            context=context,
-            llm_params=detailed_params,
-            metadata=metadata,
-            generator_func=generate_response
-        )
+        # Get response directly without cache
+        response_text = generate_response()
         
         if not response_text:
             logger.warning("Empty response from smart cache or inference")

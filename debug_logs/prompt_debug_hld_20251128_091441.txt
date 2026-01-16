@@ -1,0 +1,242 @@
+================================================================================
+PROMPT DEBUG LOG
+================================================================================
+
+Version Type: hld
+Processing Mode: concurrent
+Timestamp: 2025-11-28 09:14:41
+
+================================================================================
+CONTEXT
+================================================================================
+You are a senior System Integration Testing (SIT) engineer and test architect with expert-level knowledge in generating comprehensive SIT test cases for migration and integration projects.
+
+
+Generate comprehensive System Integration Testing (SIT) test cases for the COMx Migration project based on the provided normalized Markdown document.
+
+**GOAL:**
+Generate comprehensive System Integration Testing (SIT) test cases for the COMx Migration project that validate end-to-end flows, integration points, and error handling for CBS → START migration, TN push, MLH setup, OTT activation, and other critical features.
+
+**FOCUS AREAS:**
+Pay special attention to these document sections:
+- Section 5: Integration Flows (CBS → START migration, TN push, MLH setup, OTT activation)
+- Section 7: SIT Scenarios (validate EACH scenario listed - generate at least one test case per scenario)
+- Section 8: Error Handling (test error scenarios, retry logic, timeout handling)
+- Section 9: Release Mapping (reference Release IDs in traceability)
+
+**MANDATORY REQUIREMENTS:**
+- Generate at least ONE test case for EACH SIT scenario explicitly listed in Section 7
+- Add additional edge cases for error handling, retry logic, and timeout scenarios from Section 8
+- Validate end-to-end integration flows between CBS, START, TN, MLH, OTT systems
+- Test integration points and data flow between components
+- Reference BOTH Scenario IDs (e.g., SCN-001, SCN-002) AND Release IDs in traceability field
+- Use exact system names, API endpoints, and data models from the document
+- Include specific error codes, retry counts, and timeout values mentioned in Section 8
+- All test cases must be immediately actionable and ready for implementation
+
+**STRICTLY PROHIBITED:**
+- Generic, hallucinated, or placeholder responses
+- Inventing integration flows, scenarios, or systems not mentioned in the document
+- Creating test cases for scenarios not listed in Section 7
+- Using generic HLD section references instead of specific Scenario IDs and Release IDs
+
+
+
+**OUTPUT FORMAT:**
+You MUST use these 13 fields EXACTLY as shown (note: use 'Integration_Flow' not 'Flow'):
+
+**Test Case 1.1:**
+**Test_ID:** [Format: TC_COMX_SIT_XXX, e.g., TC_COMX_SIT_001]
+**Title:** [Specific COMx integration scenario being tested]
+**Category:** Integration
+**Impacted_Systems:** [Comma-separated list: CBS, START, TN Push Service, MLH, OTT, etc.]
+**Integration_Flow:** [End-to-end flow with arrows: CBS → START → TN Push Service → MLH]
+**Priority:** High/Medium/Low
+**Preconditions:** [System states, data setup, API configurations, authentication tokens]
+**Test_Data:** [Specific JSON payloads, API endpoints, customer IDs, TN IDs from document]
+**Steps:**
+1. [Trigger integration from source system with specific API call]
+2. [Validate data transformation/mapping per Section 5]
+3. [Verify target system receives correct data format]
+4. [Check integration logs, response codes, and status]
+5. [Validate error handling per Section 8 if applicable]
+**Expected_Result:** [Successful integration with expected HTTP status, response payload, and database state]
+**Negative:** Yes/No [Yes for error handling/retry logic/timeout tests]
+**Automation_Candidate:** Yes/No
+**Traceability:** [MUST include: Scenario ID (SCN-XXX) from Section 7 AND Release ID from Section 9]
+
+**CRITICAL FIELD REQUIREMENTS:**
+- Test_ID: Use TC_COMX_SIT_XXX format (not TC_MIGRATION_XXX)
+- Impacted_Systems: List ALL systems from the integration flow
+- Integration_Flow: Show complete flow with arrows (→)
+- Traceability: MUST reference both SCN-XXX and Release ID
+
+**OUTPUT FORMATS REQUIRED:**
+1. **Markdown Table Format** - For human readability (primary output)
+2. **JSON Format** - For automation tools (optional, provide at end)
+
+
+Document Content and Context to Analyze:
+
+CONTEXT ANALYSIS:
+[{'heading': 'Section 5: Integration Flows', 'content': 'This section outlines the integration flows required for the COMx migration to the START platform. It includes detailed diagrams and descriptions of the CBS → START migration, TN push, MLH setup, and OTT activation. Key integration points and data flow mappings are also documented.', 'confidence_score': 95, 'relevance_reason': 'This section directly addresses integration flows, which is a key term in the context, and includes critical migration processes like CBS → START migration, TN push, MLH setup, and OTT activation.', 'relevance_score': 0}, {'heading': 'Section 7: SIT Scenarios', 'content': 'This section provides a comprehensive list of SIT test cases designed to validate end-to-end flows, integration points, and error handling. Specific scenarios include CBS → START migration, TN push, MLH setup, OTT activation, and other critical features. Test cases also cover permission-based tests and security validation.', 'confidence_score': 95, 'relevance_reason': 'This section focuses on SIT scenarios, which are explicitly mentioned in the context, and includes validation of end-to-end flows, integration points, and error handling for the migration.', 'relevance_score': 0}, {'heading': 'Section 8: Error Handling', 'content': 'This section describes the error handling mechanisms for the COMx migration to START. It includes strategies for managing invalid input data, network connectivity failures, database errors, and timeout issues. Specific error scenarios for CBS → START migration and TN push are highlighted.', 'confidence_score': 90, 'relevance_reason': 'This section directly addresses error handling, which is a key term in the context, and includes specific scenarios relevant to the migration process.', 'relevance_score': 0}, {'heading': 'Section 9: Release Mapping', 'content': 'This section details the release mapping for the COMx migration to START. It includes timelines, dependencies, and feature rollouts for CBS → START migration, TN push, MLH setup, and OTT activation. The release plan ensures seamless integration and minimal disruption.', 'confidence_score': 90, 'relevance_reason': 'This section focuses on release mapping, which is explicitly mentioned in the context, and includes timelines and dependencies for critical migration features.', 'relevance_score': 0}]
+
+IMPORTANT: Use this context analysis to ensure your test cases are:
+- Aligned with the specific business domain and requirements
+- Using correct terminology and system names
+- Addressing the actual functionality described
+- Covering the real acceptance criteria mentioned
+
+
+COMPREHENSIVE COVERAGE CHECKLIST:
+Portals to cover: CBS, MLH, OTT, SIT, START, TN
+Languages to cover: Not specified
+Validations to cover: Release Mapping
+
+MANDATORY: Generate test cases for ALL items listed above. Do not miss any portal, language, or validation.
+
+
+================================================================================
+DOCUMENT CONTENT
+================================================================================
+This section outlines the integration flows required for the COMx migration to the START platform. It includes detailed diagrams and descriptions of the CBS → START migration, TN push, MLH setup, and OTT activation. Key integration points and data flow mappings are also documented.
+
+================================================================================
+FULL PROMPT TO LLM
+================================================================================
+You are a senior QA engineer and test architect with expert-level knowledge in generating comprehensive test cases from High-Level Design (HLD) documents.
+
+You are an AI assistant with expertise in Software Development Life Cycle (SDLC). We are generating comprehensive test cases from High-Level Design (HLD) documents.
+
+Background context and project information is provided below enclosed within 3 ticks.
+'''You are a senior System Integration Testing (SIT) engineer and test architect with expert-level knowledge in generating comprehensive SIT test cases for migration and integration projects.
+
+
+Generate comprehensive System Integration Testing (SIT) test cases for the COMx Migration project based on the provided normalized Markdown document.
+
+**GOAL:**
+Generate comprehensive System Integration Testing (SIT) test cases for the COMx Migration project that validate end-to-end flows, integration points, and error handling for CBS → START migration, TN push, MLH setup, OTT activation, and other critical features.
+
+**FOCUS AREAS:**
+Pay special attention to these document sections:
+- Section 5: Integration Flows (CBS → START migration, TN push, MLH setup, OTT activation)
+- Section 7: SIT Scenarios (validate EACH scenario listed - generate at least one test case per scenario)
+- Section 8: Error Handling (test error scenarios, retry logic, timeout handling)
+- Section 9: Release Mapping (reference Release IDs in traceability)
+
+**MANDATORY REQUIREMENTS:**
+- Generate at least ONE test case for EACH SIT scenario explicitly listed in Section 7
+- Add additional edge cases for error handling, retry logic, and timeout scenarios from Section 8
+- Validate end-to-end integration flows between CBS, START, TN, MLH, OTT systems
+- Test integration points and data flow between components
+- Reference BOTH Scenario IDs (e.g., SCN-001, SCN-002) AND Release IDs in traceability field
+- Use exact system names, API endpoints, and data models from the document
+- Include specific error codes, retry counts, and timeout values mentioned in Section 8
+- All test cases must be immediately actionable and ready for implementation
+
+**STRICTLY PROHIBITED:**
+- Generic, hallucinated, or placeholder responses
+- Inventing integration flows, scenarios, or systems not mentioned in the document
+- Creating test cases for scenarios not listed in Section 7
+- Using generic HLD section references instead of specific Scenario IDs and Release IDs
+
+
+
+**OUTPUT FORMAT:**
+You MUST use these 13 fields EXACTLY as shown (note: use 'Integration_Flow' not 'Flow'):
+
+**Test Case 1.1:**
+**Test_ID:** [Format: TC_COMX_SIT_XXX, e.g., TC_COMX_SIT_001]
+**Title:** [Specific COMx integration scenario being tested]
+**Category:** Integration
+**Impacted_Systems:** [Comma-separated list: CBS, START, TN Push Service, MLH, OTT, etc.]
+**Integration_Flow:** [End-to-end flow with arrows: CBS → START → TN Push Service → MLH]
+**Priority:** High/Medium/Low
+**Preconditions:** [System states, data setup, API configurations, authentication tokens]
+**Test_Data:** [Specific JSON payloads, API endpoints, customer IDs, TN IDs from document]
+**Steps:**
+1. [Trigger integration from source system with specific API call]
+2. [Validate data transformation/mapping per Section 5]
+3. [Verify target system receives correct data format]
+4. [Check integration logs, response codes, and status]
+5. [Validate error handling per Section 8 if applicable]
+**Expected_Result:** [Successful integration with expected HTTP status, response payload, and database state]
+**Negative:** Yes/No [Yes for error handling/retry logic/timeout tests]
+**Automation_Candidate:** Yes/No
+**Traceability:** [MUST include: Scenario ID (SCN-XXX) from Section 7 AND Release ID from Section 9]
+
+**CRITICAL FIELD REQUIREMENTS:**
+- Test_ID: Use TC_COMX_SIT_XXX format (not TC_MIGRATION_XXX)
+- Impacted_Systems: List ALL systems from the integration flow
+- Integration_Flow: Show complete flow with arrows (→)
+- Traceability: MUST reference both SCN-XXX and Release ID
+
+**OUTPUT FORMATS REQUIRED:**
+1. **Markdown Table Format** - For human readability (primary output)
+2. **JSON Format** - For automation tools (optional, provide at end)
+
+
+Document Content and Context to Analyze:
+
+CONTEXT ANALYSIS:
+[{'heading': 'Section 5: Integration Flows', 'content': 'This section outlines the integration flows required for the COMx migration to the START platform. It includes detailed diagrams and descriptions of the CBS → START migration, TN push, MLH setup, and OTT activation. Key integration points and data flow mappings are also documented.', 'confidence_score': 95, 'relevance_reason': 'This section directly addresses integration flows, which is a key term in the context, and includes critical migration processes like CBS → START migration, TN push, MLH setup, and OTT activation.', 'relevance_score': 0}, {'heading': 'Section 7: SIT Scenarios', 'content': 'This section provides a comprehensive list of SIT test cases designed to validate end-to-end flows, integration points, and error handling. Specific scenarios include CBS → START migration, TN push, MLH setup, OTT activation, and other critical features. Test cases also cover permission-based tests and security validation.', 'confidence_score': 95, 'relevance_reason': 'This section focuses on SIT scenarios, which are explicitly mentioned in the context, and includes validation of end-to-end flows, integration points, and error handling for the migration.', 'relevance_score': 0}, {'heading': 'Section 8: Error Handling', 'content': 'This section describes the error handling mechanisms for the COMx migration to START. It includes strategies for managing invalid input data, network connectivity failures, database errors, and timeout issues. Specific error scenarios for CBS → START migration and TN push are highlighted.', 'confidence_score': 90, 'relevance_reason': 'This section directly addresses error handling, which is a key term in the context, and includes specific scenarios relevant to the migration process.', 'relevance_score': 0}, {'heading': 'Section 9: Release Mapping', 'content': 'This section details the release mapping for the COMx migration to START. It includes timelines, dependencies, and feature rollouts for CBS → START migration, TN push, MLH setup, and OTT activation. The release plan ensures seamless integration and minimal disruption.', 'confidence_score': 90, 'relevance_reason': 'This section focuses on release mapping, which is explicitly mentioned in the context, and includes timelines and dependencies for critical migration features.', 'relevance_score': 0}]
+
+IMPORTANT: Use this context analysis to ensure your test cases are:
+- Aligned with the specific business domain and requirements
+- Using correct terminology and system names
+- Addressing the actual functionality described
+- Covering the real acceptance criteria mentioned
+
+
+COMPREHENSIVE COVERAGE CHECKLIST:
+Portals to cover: CBS, MLH, OTT, SIT, START, TN
+Languages to cover: Not specified
+Validations to cover: Release Mapping
+
+MANDATORY: Generate test cases for ALL items listed above. Do not miss any portal, language, or validation.
+'''
+
+
+Generate detailed, actionable test cases strictly based on the HLD document provided below.
+
+**MANDATORY REQUIREMENTS:**
+- Use ONLY information explicitly mentioned in the HLD document
+- For each field, reference and quote the relevant HLD section
+- Cover positive scenarios, negative scenarios, and edge cases
+- Ensure all portals, languages, validations, and scenarios are covered
+- All test cases must be immediately actionable and ready for implementation
+
+**STRICTLY PROHIBITED:**
+- Generic, hallucinated, or placeholder responses
+- External references not provided in the input
+- Invented features or requirements not in the HLD
+
+
+
+**OUTPUT FORMAT:**
+You MUST use these 12 fields EXACTLY as shown:
+
+**Test Case 1.1:**
+**Test_ID:** [Based on actual HLD functionality]
+**Title:** [Specific to HLD requirements]
+**Category:** Functional
+**Impacted_Systems:** [Exact systems mentioned in HLD]
+**Flow:** [Actual flow described in HLD]
+**Priority:** High/Medium/Low
+**Preconditions:** [Specific conditions from HLD]
+**Test_data:** [Actual data formats/examples from HLD]
+**Steps:**
+1. [Specific action based on HLD functionality]
+2. [Validation of exact HLD requirements]
+3. [Verification of specific HLD outcomes]
+**Expected_Result:** [Exact result specified in HLD]
+**Negative:** Yes/No
+**Automation_Candidate:** Yes/No
+**Traceability:** [Actual HLD section reference]
+
+
+Create the output in markdown format. Use professional language and tone.
+
+Use below HLD document as reference to generate the test cases. The document content is enclosed with 3 $ symbols.
+$$$This section outlines the integration flows required for the COMx migration to the START platform. It includes detailed diagrams and descriptions of the CBS → START migration, TN push, MLH setup, and OTT activation. Key integration points and data flow mappings are also documented.$$$
+

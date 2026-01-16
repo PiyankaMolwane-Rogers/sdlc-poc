@@ -4,7 +4,6 @@ import requests
 
 import app.config as config
 from app.utils import json_response
-from app.utils.response_cache import response_cache
 import time
 import shutil
 # Configure logging
@@ -40,10 +39,15 @@ def gpt_inference(input_prompt, max_tokens=4000, temperature=0.1, top_p=0.8, sys
         print(f"   ❌ Empty input prompt provided")
         raise ValueError("Empty input prompt")
     
-    # Limit prompt size for security
-    if len(input_prompt) > 50000:
-        print(f"   ⚠️ Truncating prompt from {len(input_prompt)} to 50,000 chars")
-        input_prompt = input_prompt[:50000] + "...[truncated]"
+    # Limit prompt size for security - reduced to 30K to avoid content filter
+    if len(input_prompt) > 30000:
+        print(f"   ⚠️ Truncating prompt from {len(input_prompt)} to 30,000 chars")
+        # Truncate at sentence boundary
+        truncated = input_prompt[:30000]
+        last_period = truncated.rfind('.')
+        if last_period > 25000:
+            truncated = truncated[:last_period + 1]
+        input_prompt = truncated + "\n\n[Document truncated for processing]"
     
     logger.info('APIM inference started (replacing direct OpenAI)')
     print(f"   🔍 Calling APIM...")
@@ -107,15 +111,6 @@ def azure_adapter_view(prompt_input, temp=0.7, max_tokens=10000, top_p=0.95, fre
             print(f"   ❌ No input provided")
             return "No input provided"
         
-        # Check cache first for guaranteed consistency
-        print(f"   🔍 Checking cache...")
-        cached_response = response_cache.get_response(prompt_input)
-        if cached_response:
-            print(f"   💾 Cache HIT: Using cached response ({len(cached_response)} chars)")
-            return cached_response
-        else:
-            print(f"   🔄 Cache MISS: Making new API call")
-        
         # Apply rate limiting before API call
         rate_limiter.wait_if_needed()
         
@@ -124,12 +119,6 @@ def azure_adapter_view(prompt_input, temp=0.7, max_tokens=10000, top_p=0.95, fre
         gpt_response = gpt_inference(prompt_input, max_tokens, temp, top_p, system_msg)
         response_text = gpt_response
         print(f"   ✅ gpt_inference() completed: {len(str(response_text)) if response_text else 0} chars")
-        
-        # Store in cache for future consistency
-        if response_text:
-            print(f"   💾 Storing response in cache...")
-            response_cache.store_response(prompt_input, response_text)
-            print(f"   ✅ Response cached successfully")
         
         print(f"   📥 Final response: {len(str(response_text)) if response_text else 0} chars")
         print(f"   📄 Response preview: {str(response_text)[:200]}{'...' if len(str(response_text)) > 200 else ''}")

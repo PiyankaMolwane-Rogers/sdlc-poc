@@ -13,6 +13,7 @@ from app.TestCaseGeneration.test_case.detailed_prompts import get_detailed_promp
 from app.TestCaseGeneration.test_case.enhanced_parser import parse_detailed_response, format_for_excel_output
 from app.TestCaseGeneration.test_case.ai_filter_analyzer import analyze_ai_filter_performance, debug_section_selection
 from app.TestCaseGeneration.test_case.test_case_utils import extract_paragraph_based_on_heading, get_smart_config, get_file_size, filter_functional_sections
+from app.TestCaseGeneration.test_case.human_level_engine.pipeline import HumanLevelPipeline
 
 # OLD FILTERING METHOD - KEPT FOR FALLBACK BUT NOT USED BY DEFAULT
 # The AI-based section selection now handles filtering automatically
@@ -226,6 +227,12 @@ def process_section_async(section_data, context="", mode="standard"):
         detailed_prompt = detailed_prompt.replace("[Section Title]", section['heading'])
         print(f"   Generated detailed prompt length: {len(detailed_prompt)} chars")
         
+        # DEBUG: Print section-specific prompt
+        if section_idx == 0:  # Only print for first section to avoid spam
+            from app.TestCaseGeneration.test_case.debug_prompt import print_prompt_debug
+            print("\n🔍 [DEBUG] Printing prompt for first section...")
+            print_prompt_debug(context, combined_content, "hld", mode)
+        
         # USE APIM ADAPTER FOR DETAILED RESPONSES
         print(f"   Calling apim_adapter_view...")
         from app.ModelAdapter.azure.apim_views import apim_adapter_view
@@ -409,6 +416,10 @@ def get_file_size(file_path):
     return 0
 
 def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_stories, context, llm_model, version_type, test_scenario, config):
+    # Import human engine integration
+    from .human_integration import should_use_human_engine, generate_with_human_engine
+    from .enhanced_document_reader import EnhancedDocumentReader
+    
     processing_mode = None
     use_light_mode = None
     ai_analysis_output = ""
@@ -416,6 +427,10 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
     print(f"[AI-TRACE] ai_analysis_output type: {type(ai_analysis_output)}")
     preview = str(ai_analysis_output)[:500].replace('\n', ' ')
     print(f"[AI-TRACE] ai_analysis_output preview: {preview} ...")
+    
+    # Check if we should use human-level engine
+    use_human_engine = should_use_human_engine(config, version_type)
+    print(f"\n🤖 [HUMAN_ENGINE] Use human engine: {use_human_engine} for {version_type}")
 
     # Only use processing_mode _mode after they are assigned (after smart_config)
     import os  # Explicit import to avoid scope issues
@@ -468,6 +483,11 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
     # Normalize Azure URL if needed
     azure_url = normalize_azure_url(azure_url)
     print(f"Using normalized Azure URL: {azure_url}")
+    
+    # Try human-level engine first if enabled
+    if use_human_engine and version_type in ['hld', 'sit']:
+        print(f"\n🚀 [HUMAN_ENGINE] Attempting human-level processing...")
+        # We'll add the actual call after file download
     
     newfile_exists = []
     
@@ -564,9 +584,49 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
     app_logger.info("========= Test Case Generation =========")
     app_logger.info(f"[FLOW_DECISION] version_type: {version_type}")
     
-    if version_type == 'hld':
-        app_logger.info("[HLD_FLOW] Entering HLD processing branch")
-        app_logger.info("[HLD_FLOW] This uses AI-based section selection + enhanced processing")
+    if version_type == 'hld' or version_type == 'sit':
+        # Try human-level engine first
+        if use_human_engine:
+            print(f"\n🤖 [HUMAN_ENGINE] Trying human-level processing for {version_type}...")
+            human_result = generate_with_human_engine(file_path, context, config)
+            
+            if human_result.get('success'):
+                print(f"✅ [HUMAN_ENGINE] Success! Quality: {human_result.get('quality_score', 0)}%")
+                # Convert to expected format and return
+                final_response = []
+                for i, tc in enumerate(human_result.get('test_cases', [])):
+                    final_response.append({
+                        "User Story Id": i,
+                        "User Story": tc.get('feature', 'Generated Test Case'),
+                        "subject": tc.get('title', f"Test Case {i+1}"),
+                        "description": tc.get('steps', '') + '\n\nExpected: ' + tc.get('expected_result', ''),
+                        "processing_mode": "human_engine",
+                        "status": "success",
+                        "quality_score": human_result.get('quality_score', 0)
+                    })
+                
+                output_json = {
+                    "output_response": {
+                        "test_case_generation": final_response,
+                        "version_type": version_type,
+                        "processing_info": {
+                            "method": "human_engine",
+                            "quality_score": human_result.get('quality_score', 0),
+                            "sections_processed": len(final_response)
+                        }
+                    }
+                }
+                return output_json
+            else:
+                print(f"⚠️ [HUMAN_ENGINE] Failed: {human_result.get('reason', 'Unknown')}")
+                print(f"🔄 [HUMAN_ENGINE] Falling back to LLM processing...")
+        
+        if version_type == 'sit':
+            app_logger.info("[SIT_FLOW] Processing as System Integration Testing")
+        else:
+            app_logger.info("[HLD_FLOW] Processing as High-Level Design")
+        app_logger.info(f"[{version_type.upper()}_FLOW] Entering {version_type.upper()} processing branch")
+        app_logger.info(f"[{version_type.upper()}_FLOW] This uses AI-based section selection + enhanced processing")
         try:
             app_logger.info("ATTEMPTING AI MODULE IMPORTS...")
             # NEW: Use AI-based section selection
@@ -596,6 +656,34 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
                 full_document_text = read_full_document(file_path)
                 print(f"📄 Document length: {len(full_document_text)} characters")
 
+                # FIX: Check for extraction errors and STOP processing
+                if full_document_text.startswith("ERROR:"):
+                    print(f"❌ CRITICAL: Document extraction failed")
+                    print(f"❌ Error details: {full_document_text}")
+                    
+                    # Return error response immediately - DO NOT PROCEED
+                    error_response = [{
+                        "User Story Id": 0,
+                        "User Story": "Document Extraction Failed",
+                        "subject": "ERROR: Cannot Process Document",
+                        "description": full_document_text + "\n\nPlease verify:\n1. PDF is text-based (not scanned image)\n2. File is not corrupted\n3. File is accessible\n\nWithout readable content, test case generation will produce hallucinated/irrelevant results.",
+                        "processing_mode": "error",
+                        "status": "failed"
+                    }]
+                    
+                    output_json = {
+                        "output_response": {
+                            "test_case_generation": error_response,
+                            "version_type": version_type,
+                            "processing_info": {
+                                "error": "Document extraction failed",
+                                "reason": "PDF text extraction returned no content",
+                                "action_required": "Verify PDF is text-based and not corrupted"
+                            }
+                        }
+                    }
+                    return output_json
+                
                 if full_document_text.startswith("Error"):
                     print(f"❌ Document read error: {full_document_text}")
                     print("🔄 Falling back to traditional method...")
@@ -813,7 +901,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
 
    
 
-    if version_type == 'hld':
+    if version_type == 'hld' or version_type == 'sit':
         start_time = time.time()
         final_response = []
         
@@ -858,7 +946,14 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
 
         # Use AI analysis output as context_analysis for prompt generation
         def get_prompt_with_ai_analysis(mode, context):
-            return get_optimized_prompt(mode, version_type, context_analysis=ai_analysis_output, context=context)
+            prompt = get_optimized_prompt(mode, version_type, context_analysis=ai_analysis_output, context=context)
+            
+            # DEBUG: Print prompt being sent to LLM
+            from app.TestCaseGeneration.test_case.debug_prompt import print_prompt_debug
+            print("\n🔍 [DEBUG] Printing prompt for HLD processing...")
+            print_prompt_debug(context, ai_analysis_output, version_type, mode)
+            
+            return prompt
 
         if processing_mode == "batch" and use_async_mode:
             # Batch processing: 3 sections per API call
@@ -983,7 +1078,7 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
         output_json = {
             "output_response": {
                 "test_case_generation": final_response,
-                "version_type": "hld",
+                "version_type": version_type,
                 "processing_info": {
                     "processing_time": f"{processing_time:.2f} seconds",
                     "processing_mode": processing_mode,
@@ -1023,9 +1118,8 @@ def test_case_generation_view(doc_folder_path, azure_url, pdf_names, user_storie
             print(f"❌ Failed to create formatted Excel: {e}")
             output_json["output_response"]["formatted_excel_error"] = str(e)
         
-        return output_json       
+        return output_json
     
-
     elif version_type == 'user_story':
         final_response = []
         
@@ -1385,6 +1479,11 @@ def response_out(context, chunk, config, version_type="user_story"):
         
         detailed_prompt = get_detailed_prompt(version_type, trimmed_context, trimmed_chunk)
         print(f"   Generated detailed prompt length: {len(detailed_prompt)} chars")
+        
+        # DEBUG: Print prompt for user_story/test_scenario
+        from app.TestCaseGeneration.test_case.debug_prompt import print_prompt_debug
+        print(f"\n🔍 [DEBUG] Printing prompt for {version_type}...")
+        print_prompt_debug(trimmed_context, trimmed_chunk, version_type, "standard")
         
         # FORCE USE APIM ADAPTER - NO FALLBACK TO DIRECT OPENAI
         print(f"   Calling apim_adapter_view for {version_type}...")

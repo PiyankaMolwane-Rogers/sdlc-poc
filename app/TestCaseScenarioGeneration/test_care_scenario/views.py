@@ -244,9 +244,10 @@ def test_case_scenario_generation_view(doc_folder_path, file_url, pdf_names, use
                             # Get section content
                             section_content = "\n".join(section.get('paragraphs', []))
                             print(f"   Section content length: {len(section_content)}")
-                            if len(section_content) > 3000:
-                                print(f"   Truncating section content to 3000 chars")
-                                section_content = section_content[:3000] + "..."
+                            # Don't truncate - send full section content
+                            # if len(section_content) > 3000:
+                            #     print(f"   Truncating section content to 3000 chars")
+                            #     section_content = section_content[:3000] + "..."
 
                             # --- NLP+LLM Extraction Integration ---
                             from .universal_utils import extract_all_terms_with_nlp

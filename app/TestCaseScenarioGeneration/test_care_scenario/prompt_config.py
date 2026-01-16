@@ -85,18 +85,33 @@ def get_appropriate_prompt(context="", content=""):
     print(f"   Extracting context terms...")
     mandatory_terms = extract_all_context_terms(context)
     print(f"   Extracted {len(mandatory_terms)} mandatory terms: {mandatory_terms[:5]}")
+
+    # Add chunk_info and chunk context if present in content (expects content to be a dict or JSON string)
+    chunk_info_str = ""
+    import json
+    try:
+        content_obj = json.loads(content) if isinstance(content, str) and content.strip().startswith('{') else None
+        if isinstance(content, dict):
+            content_obj = content
+        if content_obj and 'chunk_info' in content_obj:
+            ci = content_obj['chunk_info']
+            chunk_info_str = f"\n\nNOTE: This is chunk {ci.get('chunk_index',1)} of {ci.get('total_chunks',1)} (type: {ci.get('chunk_type','unknown')}) from a single document. Do NOT treat this as an independent document. Your output must be consistent and traceable across all chunks."
+    except Exception:
+        pass
+
     if mandatory_terms:
         enhanced_prompt = (
             UNIVERSAL_PROMPT +
             "\n\nMANDATORY CONTEXT COVERAGE:" +
             "\nALL these terms MUST appear in test cases:" +
             "\n" + ', '.join(mandatory_terms).upper() +
-            "\n\nFAILURE TO INCLUDE ANY TERM = INCOMPLETE TEST COVERAGE\n"
+            "\n\nFAILURE TO INCLUDE ANY TERM = INCOMPLETE TEST COVERAGE\n" +
+            chunk_info_str
         )
         print(f"   Enhanced prompt created, length: {len(enhanced_prompt)} chars")
         return enhanced_prompt
     print(f"   No mandatory terms found, returning UNIVERSAL_PROMPT")
-    return UNIVERSAL_PROMPT
+    return UNIVERSAL_PROMPT + chunk_info_str
 
 # Enhanced validation function
 def validate_context_coverage(test_cases_text, context):

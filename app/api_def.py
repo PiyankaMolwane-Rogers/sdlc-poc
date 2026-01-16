@@ -1276,9 +1276,13 @@ def test_case_gen():
             if isinstance(azure_url, str) and ('user_stories' in azure_url.lower() or 'user-stories' in azure_url.lower()) and azure_url.lower().endswith(('.xlsx', '.xls')):
                 version_type = 'user_story'
                 print(f"✓ Detected User Story processing (Excel file with user stories: {azure_url})")
+            # Check for SIT document indicators
+            elif isinstance(azure_url, str) and any(keyword in azure_url.lower() for keyword in ['sit', 'integration', 'comx', 'migration']):
+                version_type = 'sit'
+                print(f"✓ Detected SIT processing (SIT/Integration/COMx/Migration keywords in URL: {azure_url})")
             else:
-                version_type = 'hld'
-                print(f"✓ Detected HLD processing (azure_url provided: {azure_url})")
+                version_type = 'sit'  # DEFAULT TO SIT
+                print(f"✓ Defaulting to SIT processing (azure_url provided: {azure_url})")
         elif user_stories and user_stories not in [None, 'NA']:
             version_type = 'user_story'
             print(f"✓ Detected User Story processing (user_stories content provided)")
@@ -1287,38 +1291,44 @@ def test_case_gen():
             print(f"✓ Detected Test Scenario processing (test_scenario provided)")
         elif context and len(context) > 500:
             # Enhanced smart detection with confidence scoring
-            hld_keywords = ['system', 'architecture', 'component', 'interface', 'api', 'database', 'integration', 'technical', 'specification', 'design', 'module', 'service', 'framework', 'protocol', 'infrastructure']
+            hld_keywords = ['system', 'architecture', 'component', 'interface', 'api', 'database', 'technical', 'specification', 'design', 'module', 'service', 'framework', 'protocol', 'infrastructure']
             user_story_keywords = ['as a', 'i want', 'so that', 'user story', 'acceptance criteria', 'user can', 'user should', 'given when then']
             test_scenario_keywords = ['test case', 'test scenario', 'verify', 'validate', 'expected result', 'precondition']
+            sit_keywords = ['sit', 'system integration', 'integration test', 'comx', 'migration', 'cbs', 'start', 'scn-', 'release', 'end-to-end', 'integration flow']
             
             context_lower = context.lower()
             hld_score = sum(1 for keyword in hld_keywords if keyword in context_lower)
             user_story_score = sum(1 for keyword in user_story_keywords if keyword in context_lower)
             test_scenario_score = sum(1 for keyword in test_scenario_keywords if keyword in context_lower)
+            sit_score = sum(1 for keyword in sit_keywords if keyword in context_lower)
             
             # Calculate confidence percentages
-            total_keywords = hld_score + user_story_score + test_scenario_score
+            total_keywords = hld_score + user_story_score + test_scenario_score + sit_score
             if total_keywords > 0:
                 hld_confidence = (hld_score / total_keywords) * 100
                 user_story_confidence = (user_story_score / total_keywords) * 100
                 test_scenario_confidence = (test_scenario_score / total_keywords) * 100
+                sit_confidence = (sit_score / total_keywords) * 100
             else:
-                hld_confidence = user_story_confidence = test_scenario_confidence = 0
+                hld_confidence = user_story_confidence = test_scenario_confidence = sit_confidence = 0
             
-            # Decision logic with confidence thresholds
-            if test_scenario_score >= 2 and test_scenario_confidence > 40:
+            # Decision logic with confidence thresholds (SIT has highest priority)
+            if sit_score >= 2 and sit_confidence > 30:
+                version_type = 'sit'
+                print(f"✓ Detected SIT processing (confidence: {sit_confidence:.1f}% - {sit_score} SIT keywords)")
+            elif test_scenario_score >= 2 and test_scenario_confidence > 40:
                 version_type = 'test_scenario'
-                print(f"✓ Detected Test Scenario processing (confidence: {test_scenario_confidence:.1f}% - {test_scenario_score} keywords vs {hld_score} HLD vs {user_story_score} user story)")
+                print(f"✓ Detected Test Scenario processing (confidence: {test_scenario_confidence:.1f}%)")
             elif hld_score > user_story_score and hld_score >= 2 and hld_confidence > 30:
                 version_type = 'hld'
-                print(f"✓ Detected HLD processing (confidence: {hld_confidence:.1f}% - {hld_score} HLD keywords vs {user_story_score} user story vs {test_scenario_score} test scenario)")
+                print(f"✓ Detected HLD processing (confidence: {hld_confidence:.1f}%)")
             elif user_story_score >= 2 and user_story_confidence > 30:
                 version_type = 'user_story'
-                print(f"✓ Detected User Story processing (confidence: {user_story_confidence:.1f}% - {user_story_score} user story keywords vs {hld_score} HLD vs {test_scenario_score} test scenario)")
+                print(f"✓ Detected User Story processing (confidence: {user_story_confidence:.1f}%)")
             else:
-                # Fallback to HLD if technical content is detected
-                version_type = 'hld' if hld_score > 0 else 'user_story'
-                print(f"⚠ Low confidence detection - defaulting to {version_type} (HLD: {hld_score}, User Story: {user_story_score}, Test Scenario: {test_scenario_score})")
+                # DEFAULT TO SIT
+                version_type = 'sit'
+                print(f"⚠ Low confidence - defaulting to SIT (SIT: {sit_score}, HLD: {hld_score}, User Story: {user_story_score})")
         else:
             # Fallback logic using the old method
             if azure_url == 'NA' and test_scenario == 'NA':
@@ -1342,8 +1352,8 @@ def test_case_gen():
             os.makedirs(app.config.get('MODEL_TEMP_FOLDER'))  
         print(f"🎯 Final version_type: {version_type}")
         print(f"🎯 Processing with: azure_url={azure_url}, user_stories={user_stories if isinstance(user_stories, str) and len(str(user_stories)) < 100 else f'[{len(str(user_stories))} chars]' if user_stories else None}, test_scenario={test_scenario}")
-        print(f"🎯 Detection accuracy: This method is approximately 75-85% accurate. For 100% accuracy, explicitly specify the document type in your request.")
-        print(f"🎯 Improvement suggestions: Use 'azure_blob_url' for HLD docs, 'user_stories' for user stories, 'test_scenario' for test scenarios")
+        print(f"🎯 DEFAULT: Now defaults to SIT for integration/migration projects")
+        print(f"🎯 SIT AUTO-DETECTION: Keywords like 'SIT', 'integration', 'COMx', 'migration', 'CBS', 'START', 'SCN-' trigger SIT processing")
         
         temp_folder = "temp_doc_download" + str(uuid.uuid4().hex)
         file_save_dir = os.path.join(app.config.get('MODEL_TEMP_FOLDER'), temp_folder)

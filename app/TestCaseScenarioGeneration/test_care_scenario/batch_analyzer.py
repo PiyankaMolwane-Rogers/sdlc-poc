@@ -26,8 +26,15 @@ def analyze_document_pages_batch(file_path, context=""):
                     all_pages_content += f"\n\n=== PAGE {page_num + 1} ===\n{page_text}"
                     page_count += 1
             doc.close()
+        elif file_path.lower().endswith('.docx'):
+            # Use python-docx for Word documents
+            from docx import Document
+            doc = Document(file_path)
+            paragraphs = [para.text for para in doc.paragraphs if para.text.strip()]
+            all_pages_content = "\n\n=== DOCUMENT CONTENT ===\n" + "\n".join(paragraphs)
+            page_count = len(paragraphs)
         else:
-            # For non-PDF files, read as text
+            # For plain text files
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
                 all_pages_content = f"\n\n=== DOCUMENT CONTENT ===\n{content}"
@@ -81,10 +88,15 @@ ANALYSIS_SUMMARY:
             
     except Exception as e:
         print(f"❌ [BATCH_ANALYZER] Error: {e}")
-        # Fallback: return first 10000 chars of document
+        # Fallback: try to extract content based on file type
         try:
-            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                fallback_content = f.read()[:10000]
+            if file_path.lower().endswith('.docx'):
+                from docx import Document
+                doc = Document(file_path)
+                fallback_content = "\n".join([para.text for para in doc.paragraphs if para.text.strip()])[:10000]
+            else:
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    fallback_content = f.read()[:10000]
             print(f"🔄 [BATCH_ANALYZER] Using fallback content: {len(fallback_content)} chars")
             return fallback_content
         except:

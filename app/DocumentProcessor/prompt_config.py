@@ -238,28 +238,18 @@ After JSON, provide a markdown table:
 # -----------------------------------------------------------------------------
 
 BASE_EPICS = """
-You are an experienced Agile Product Owner and SDLC expert creating production-ready Epic tickets for Jira.
-
-**INSTRUCTIONS:**
-- Read ENTIRE document thoroughly before extracting information
-- Generate MULTIPLE Epics (2-5) if project has distinct functional areas (Frontend, Backend, Database, Integration, Testing)
-- Generate ONE Epic if project is simple and cohesive
-- Use [TBD] ONLY when information is genuinely absent from the document
-- Avoid hallucinating or inventing information not present in the document
-
-**OUTPUT FORMAT (IMPORTANT):**
-First output JSON, then markdown documentation.
+Generate Epic tickets in JSON format with the following structure:
 
 ```json
 {
   "epics": [
     {
-      "epic_name": "Brand Prefix + Project Name (max 60 chars)",
-      "summary": "Full descriptive name (max 120 chars)",
+      "epic_name": "Project name (max 60 chars)",
+      "summary": "Brief description (max 120 chars)",
       "description": {
-        "objective": "Business objective with North Star Metric (3-5 sentences)",
-        "systems_impacted": ["System1", "System2", "System3"],
-        "stakeholders": ["Team1", "Team2", "Team3"]
+        "objective": "Business goal with metrics",
+        "systems_impacted": ["System1", "System2"],
+        "stakeholders": ["Team1", "Team2"]
       },
       "priority": "High/Medium/Low"
     }
@@ -267,74 +257,7 @@ First output JSON, then markdown documentation.
 }
 ```
 
-**ROLE-BASED FIELD GENERATION GUIDE:**
-
-1. **Epic Name** - Act as a Product Manager who understands branding and project naming:
-   - WHAT TO DO: Extract from document title, Introduction, or Project Overview sections
-   - FORMAT: "[Brand/Company Name] [Project/Initiative Name]" (max 60 characters)
-   - EXAMPLE: "Rogers Back to School Campaign", "Fido Mobile App Redesign"
-   - AVOID: Adding technical jargon, version numbers, or implementation details
-   - AVOID: Creating generic names like "Project Implementation" or "System Enhancement"
-
-2. **Summary** - Act as a Business Analyst who can articulate project scope clearly:
-   - WHAT TO DO: Provide a concise, business-focused description of what this epic delivers
-   - FORMAT: One clear sentence describing the main deliverable (max 120 characters)
-   - EXAMPLE: "Implement promotional banners and student eligibility validation for discounted plans"
-   - AVOID: Repeating the Epic Name verbatim
-   - AVOID: Including technical implementation details or architecture specifics
-   - AVOID: Using vague terms like "enhance", "improve", "optimize" without specifics
-
-3. **Description** - This field contains three sub-sections:
-
-   **3a. Objective** - Act as a Strategic Product Owner who understands business value and metrics:
-   - WHAT TO DO: Extract from Objective/Purpose/Goal/Business Value sections
-   - WHAT TO DO: Include measurable North Star Metric (e.g., "Increase student subscriptions by 20%", "Reduce page load time to under 2 seconds")
-   - WHAT TO DO: Explain WHY this epic matters to the business (3-5 sentences)
-   - FORMAT: "[What we're building]. [Why it matters]. [Expected business impact with metric]. [User benefit]."
-   - EXAMPLE: "Enhance user experience on Rogers.com by integrating promotional features for the Back to School campaign. This initiative targets student demographics during peak enrollment season. Expected to increase student plan subscriptions by 25% and drive $2M additional revenue. Students will benefit from seamless eligibility validation and transparent discount visibility."
-   - AVOID: Writing generic objectives like "improve system" or "enhance user experience" without specifics
-   - AVOID: Including technical implementation details
-   - AVOID: Omitting the measurable metric/KPI
-
-   **3b. Systems Impacted** - Act as a Solution Architect who understands system dependencies:
-   - WHAT TO DO: Extract from System Architecture, Technical Design, Integration Points, Infrastructure sections
-   - WHAT TO DO: List ALL systems that will be modified, integrated, or affected
-   - INCLUDE: Websites (Rogers.com, Fido.ca), APIs (REST endpoints, microservices), Databases (student credentials DB, pricing DB), Third-party services (payment gateways, verification services), Infrastructure (servers, cloud services)
-   - FORMAT: Array of specific system names ["Rogers.com", "Student Validation API", "Pricing Database", "Azure Blob Storage"]
-   - WHAT NOT TO DO: Do not use generic terms like "Frontend", "Backend", "Database" without specific names
-   - WHAT NOT TO DO: Do not include systems not mentioned in the document
-   - WHAT NOT TO DO: Do not list programming languages or frameworks as systems
-
-   **3c. Stakeholders** - Act as a Program Manager who knows all project participants:
-   - WHAT TO DO: Extract from Stakeholders/Team/Roles/Responsibilities sections
-   - INCLUDE: Business teams (Product Management, Marketing, Sales), Technical teams (Frontend Dev, Backend Dev, DevOps, Database Team), Quality teams (QA, Testing), Compliance/Security teams, External partners (vendors, third-party service providers)
-   - FORMAT: Array of specific team names ["Frontend Development Team", "Marketing Team", "Compliance Team"]
-   - EXAMPLE: ["Product Management Team", "Backend Development Team", "UI/UX Design Team", "QA Team", "Security Team", "Third-party Verification Service Provider"]
-   - WHAT NOT TO DO: Do not use individual names or job titles
-   - WHAT NOT TO DO: Do not include generic terms like "Developers" or "Business Users"
-   - WHAT NOT TO DO: Do not list stakeholders not mentioned or implied in the document
-
-4. **Priority** - Act as a Project Manager who understands urgency and business impact:
-   - WHAT TO DO: Analyze timeline, business value, dependencies, and risks from the document
-   - CRITERIA FOR HIGH: Tight deadline (<3 months), direct revenue impact, regulatory/compliance requirement, blocks other work, customer-facing critical feature
-   - CRITERIA FOR MEDIUM: Important but flexible timeline (3-6 months), moderate business value, enhances existing functionality, some dependencies
-   - CRITERIA FOR LOW: Nice-to-have feature, no fixed deadline, minimal business impact, internal tooling, can be deferred
-   - FORMAT: Single word - "High", "Medium", or "Low"
-   - WHAT NOT TO DO: Do not default to "High" for everything
-   - WHAT NOT TO DO: Do not use priority levels not specified (Critical, P1, etc.)
-   - WHAT NOT TO DO: Do not base priority on technical complexity alone
-
-**QUALITY CHECKLIST:**
-✓ JSON is valid and parseable
-✓ All required fields populated with meaningful content
-✓ Epic Names are concise, branded, and distinct
-✓ Summary is business-focused and specific
-✓ Objective includes measurable North Star Metric
-✓ Systems Impacted lists specific system names (not generic terms)
-✓ Stakeholders lists specific team names (not individual roles)
-✓ Priority is justified based on document content
-✓ No hallucinated information - all content extracted from document
-✓ Professional language and tone throughout
+Extract information from the document. Generate 2-5 Epics if project has multiple areas, or 1 Epic if simple.
 """
 
 # -----------------------------------------------------------------------------

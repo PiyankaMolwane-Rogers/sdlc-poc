@@ -1,7 +1,6 @@
 import requests
 import time
 import app.config as config
-from app.utils.response_cache import response_cache
 
 def apim_gpt_inference(input_prompt, max_tokens=16000, temperature=0.1, top_p=0.8, system_msg=None):
     """Secure OpenAI inference through APIM"""
@@ -25,10 +24,15 @@ def apim_gpt_inference(input_prompt, max_tokens=16000, temperature=0.1, top_p=0.
     # Use custom system message if provided, otherwise use default
     system_text = system_msg if system_msg else "You are a helpful assistant."
     
-    # Limit prompt size
-    if len(input_prompt) > 50000:
-        print(f"⚠️ TRUNCATING: Prompt too long ({len(input_prompt)} chars), truncating to 50,000")
-        input_prompt = input_prompt[:50000] + "...[truncated]"
+    # Limit prompt size - reduced to 30K to avoid content filter issues
+    if len(input_prompt) > 30000:
+        print(f"⚠️ TRUNCATING: Prompt too long ({len(input_prompt)} chars), truncating to 30,000")
+        # Truncate at sentence boundary to avoid malformed text
+        truncated = input_prompt[:30000]
+        last_period = truncated.rfind('.')
+        if last_period > 25000:  # Keep at least 25K chars
+            truncated = truncated[:last_period + 1]
+        input_prompt = truncated + "\n\n[Document truncated for processing. Original length: {} chars]".format(len(input_prompt))
     
     print(f"🔧 APIM CONFIG DEBUG (Key Vault):")
     print(f"   Endpoint: {apim_endpoint}")
@@ -136,29 +140,15 @@ def apim_gpt_inference(input_prompt, max_tokens=16000, temperature=0.1, top_p=0.
     raise Exception("Failed to get response from APIM after retries")
 
 def apim_adapter_view(prompt_input):
-    """Main APIM adapter with caching"""
+    """Main APIM adapter"""
     print(f"\n🚀 [APIM_ADAPTER] apim_adapter_view() CALLED")
     print(f"📏 [APIM_ADAPTER] Input prompt length: {len(prompt_input)} chars")
-    
-    # Check cache first
-    print(f"💾 [APIM_ADAPTER] Checking cache...")
-    cached_response = response_cache.get_response(prompt_input)
-    if cached_response:
-        print(f"✅ [APIM_ADAPTER] CACHE HIT: Using cached response ({len(cached_response)} chars)")
-        return cached_response
-    print(f"🔄 [APIM_ADAPTER] CACHE MISS: Making new API call")
     
     # Call APIM - let errors propagate
     print(f"📞 [APIM_ADAPTER] Calling apim_gpt_inference()...")
     response = apim_gpt_inference(prompt_input)
     print(f"✅ [APIM_ADAPTER] apim_gpt_inference() completed")
     print(f"📊 [APIM_ADAPTER] Response length: {len(response) if response else 0} chars")
-    
-    # Store in cache
-    if response:
-        print(f"💾 [APIM_ADAPTER] Storing response in cache...")
-        response_cache.store_response(prompt_input, response)
-        print(f"✅ [APIM_ADAPTER] Response cached successfully")
     
     print(f"📤 [APIM_ADAPTER] Returning response")
     return response

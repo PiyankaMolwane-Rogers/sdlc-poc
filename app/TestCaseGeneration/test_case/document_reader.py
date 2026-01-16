@@ -88,20 +88,25 @@ def _read_pdf_full(file_path: str) -> str:
         
         doc.close()
         print(f"✅ Extracted text from {extracted_pages}/{len(doc)} pages")
+        print(f"📊 Total extracted text length: {len(full_text)} chars")
         
-        if len(full_text.strip()) > 100:
-            # STEP 2: Apply Universal Analysis Framework
+        # FIX: Lower threshold from 100 to 50 chars AND return even minimal content
+        if len(full_text.strip()) > 50:
             analyzed_content = _apply_universal_analysis_framework(full_text)
             print(f"✅ PDF analyzed: {len(analyzed_content)} chars with framework")
             return analyzed_content
+        elif len(full_text.strip()) > 0:
+            # FIX: Return whatever we extracted, don't use fallback
+            print(f"⚠️ Minimal extraction ({len(full_text)} chars) but returning actual content")
+            return full_text
         
-        # Enhanced fallback without OCR
-        print("🔍 Using enhanced fallback (no OCR needed)")
-        return _create_enhanced_fallback_content(file_path)
+        # FIX: Only use fallback if ZERO content extracted
+        print("❌ ZERO content extracted - PDF may be image-only or corrupted")
+        return f"ERROR: Could not extract any text from PDF. File may be image-based or corrupted. File: {os.path.basename(file_path)}"
         
     except Exception as e:
         print(f"❌ PDF extraction failed: {e}")
-        return _create_enhanced_fallback_content(file_path)
+        return f"ERROR: PDF extraction failed: {str(e)}. File: {os.path.basename(file_path)}"
 
 def _read_pdf_ocr_full(file_path: str) -> str:
     """Full OCR-based PDF extraction with Universal Analysis"""
@@ -111,9 +116,9 @@ def _read_pdf_ocr_full(file_path: str) -> str:
         import io
         import subprocess
         
-        # Skip OCR for company environment - use enhanced fallback
-        print("🏢 Company environment detected - using enhanced fallback")
-        return _create_enhanced_fallback_content(file_path)
+        # FIX: Return error instead of fake content
+        print("❌ OCR not available in this environment")
+        return f"ERROR: OCR extraction not available. This PDF appears to be image-based. File: {os.path.basename(file_path)}"
         
         doc = fitz.Document(file_path)
         ocr_text = ""
@@ -148,73 +153,41 @@ def _read_pdf_ocr_full(file_path: str) -> str:
             print(f"✅ OCR analyzed: {len(analyzed_content)} chars with framework")
             return analyzed_content
         
-        print("⚠️ OCR extracted insufficient text, using enhanced fallback")
-        return _create_enhanced_fallback_content(file_path)
+        print("❌ OCR extracted insufficient text")
+        return f"ERROR: OCR extraction failed - insufficient text extracted. File: {os.path.basename(file_path)}"
         
     except ImportError as e:
         print(f"❌ OCR libraries missing: {e}")
-        return _create_enhanced_fallback_content(file_path)
+        return f"ERROR: OCR libraries not installed. Cannot process image-based PDFs. File: {os.path.basename(file_path)}"
     except Exception as e:
         print(f"❌ OCR failed: {e}")
-        return _create_enhanced_fallback_content(file_path)
+        return f"ERROR: OCR processing failed: {str(e)}. File: {os.path.basename(file_path)}"
 
 def _create_enhanced_fallback_content(file_path: str) -> str:
-    """Create enhanced fallback content when OCR fails"""
+    """DEPRECATED: This function should NOT be used - it creates hallucinated content"""
     import os
     file_size = os.path.getsize(file_path) / (1024 * 1024)  # MB
     
-    fallback_content = f"""
-=== ENHANCED FALLBACK ANALYSIS ===
+    # FIX: Return ERROR message instead of fake content
+    error_content = f"""
+ERROR: PDF TEXT EXTRACTION FAILED
 
-📄 Document Information:
-- File: {os.path.basename(file_path)}
-- Size: {file_size:.2f} MB
-- Status: OCR extraction failed, using enhanced fallback
+File: {os.path.basename(file_path)}
+Size: {file_size:.2f} MB
 
-🎯 UNIVERSAL ANALYSIS FRAMEWORK - FALLBACK MODE
+This PDF could not be processed because:
+1. It may be image-based (scanned document) requiring OCR
+2. It may be corrupted or password-protected
+3. Text extraction returned insufficient content
 
-📋 Document Type: Technical/Business Document (Inferred)
+ACTION REQUIRED:
+- Verify the PDF file is text-based (not scanned)
+- Try re-uploading the document
+- Contact support if issue persists
 
-🔍 STEP 2: ASSUMED CATEGORIZATION (Based on typical enterprise documents)
-✅ Functional Requirements: High probability
-✅ Data & Validation Rules: Medium probability  
-✅ Business Rules & Logic: High probability
-✅ Interfaces & Integrations: Medium probability
-✅ Security & Permissions: Medium probability
-✅ Non-Functional Requirements: Low probability
-
-🧪 STEP 3: COMPREHENSIVE TEST DERIVATION STRATEGY
-• Functional Requirements → Positive & Negative Tests
-• Data Rules → Boundary & Format Validation Tests
-• Business Rules → Rule Violation Tests
-• Security → Permission-Based Tests
-• Performance → Load & Response Time Tests
-
-=== SAMPLE ENTERPRISE SCENARIOS FOR TEST GENERATION ===
-
-Functional Scenarios:
-- User authentication and authorization flows
-- Data input validation and processing
-- System integration and API communications
-- Report generation and data export
-- Search and filtering capabilities
-
-Error Handling Scenarios:
-- Invalid input data handling
-- Network connectivity failures
-- Database connection errors
-- Timeout and performance degradation
-- Security breach attempts
-
-Business Logic Scenarios:
-- Role-based access control
-- Data privacy and compliance rules
-- Workflow approval processes
-- Multi-language support requirements
-- Audit trail and logging mechanisms
+NOTE: Test case generation requires readable text content from the HLD document.
 """
-    
-    return _apply_universal_analysis_framework(fallback_content)
+    return error_content
 
 def _read_word_full(file_path: str) -> str:
     """Read entire Word document content"""

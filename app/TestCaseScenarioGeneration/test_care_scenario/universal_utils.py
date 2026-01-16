@@ -137,28 +137,47 @@ def _process_word(file_path):
     """Process Word documents"""
     try:
         doc = Document(file_path)
-        sections = []
-        current_heading = "Content"
-        current_paragraphs = []
-        
+        # Split by page breaks (WD_BREAK.PAGE)
+        from docx.enum.text import WD_BREAK
+        pages = []
+        current_page = []
         for para in doc.paragraphs:
             text = para.text.strip()
-            if not text:
+            if not text and not para.runs:
                 continue
-            
-            if para.style.name.startswith('Heading') or (para.runs and para.runs[0].bold):
-                if current_paragraphs:
-                    sections.append({'heading': current_heading, 'paragraphs': current_paragraphs})
-                    current_paragraphs = []
-                current_heading = text
+            # Check for page break in runs
+            has_page_break = any(run.break_type == WD_BREAK.PAGE for run in para.runs if hasattr(run, 'break_type'))
+            if has_page_break:
+                if current_page:
+                    pages.append(current_page)
+                    current_page = []
+                # If the paragraph has text, add it to the new page
+                if text:
+                    current_page.append(text)
             else:
-                current_paragraphs.append(text)
-        
-        if current_paragraphs:
-            sections.append({'heading': current_heading, 'paragraphs': current_paragraphs})
-        
+                if text:
+                    current_page.append(text)
+        if current_page:
+            pages.append(current_page)
+
+        # If the document is small (1 page or <30 paragraphs), do not chunk
+        total_paragraphs = sum(len(p) for p in pages)
+        if len(pages) == 1 or total_paragraphs < 30:
+            return [{
+                'heading': 'Full Document',
+                'paragraphs': [p for para in pages for p in para],
+                'chunk_info': {'chunk_type': 'full', 'total_chunks': 1, 'chunk_index': 1}
+            }]
+
+        # Otherwise, return page-wise chunks
+        sections = []
+        for idx, page in enumerate(pages, 1):
+            sections.append({
+                'heading': f'Page {idx}',
+                'paragraphs': page,
+                'chunk_info': {'chunk_type': 'page', 'total_chunks': len(pages), 'chunk_index': idx}
+            })
         return sections if sections else [{'heading': 'Content', 'paragraphs': ['No content extracted']}]
-        
     except Exception as e:
         return [{'heading': 'Error', 'paragraphs': [f'Word processing failed: {str(e)}']}]
 
